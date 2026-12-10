@@ -469,10 +469,10 @@ function exportPDF(){
   });
  }
  const footerLines=[
-  'CUKUPIN — Kelola hari ini, siapkan masa depan.',
-  'Kelola keuangan dengan bijak: dahulukan kebutuhan, sisihkan tabungan, dan catat setiap pemasukan serta pengeluaran.',
-  'Semoga setiap ikhtiar membawa keberkahan, kebutuhan tercukupi, dan rencana keuangan ke depan berjalan lebih baik.',
-  'by jualinjualan'
+  'CUKUPIN — Kelola hari ini, siapkan masa depan 🤩',
+  'Kelola keuangan dengan bijak: dahulukan kebutuhan, sisihkan tabungan dan catat setiap pemasukan serta pengeluaran 🤗',
+  'Semoga setiap ikhtiar membawa keberkahan, kebutuhan tercukupi dan rencana keuangan ke depan berjalan lebih baik lagi. Aamiin 🤲',
+  'with ♥️, by jualinjualan'
  ];
  const footerText=footerLines.map((t,i)=>({text:t,lines:doc.splitTextToSize(t,right-left)}));
  const footerHeight=footerText.reduce((sum,x,i)=>sum+x.lines.length*(i===0?4.5:4)+ (i===3?0:2),0)+5;
