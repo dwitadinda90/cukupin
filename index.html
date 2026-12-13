@@ -416,13 +416,81 @@ function renderReport(){
  $('report-detail').innerHTML=rows.length?`<table class="report-table"><thead><tr><th>Nomor</th><th>Kategori</th><th>Tanggal</th><th>Deskripsi</th><th>Nominal</th></tr></thead><tbody>${detailPage.items.map((x,i)=>`<tr><td>${(detailPage.page-1)*PAGE_SIZE+i+1}</td><td class="${x.kind==='Pemasukan'?'type-income':'type-expense'}">${escapeHTML(x.category||'')}</td><td>${escapeHTML(x.date)}</td><td>${escapeHTML(x.description)}</td><td>${money(x.amount)}</td></tr>`).join('')}</tbody></table>${paginationHTML(detailPage,'report')}`:'<div class="empty">Belum ada transaksi pada bulan yang dipilih.</div>';
 }
 function switchPage(id){document.querySelectorAll('.page-panel').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));if(id==='report-page')renderReport()}
-function openExpenseModal(item=null){editingId=item?.id||null;$('modal-title').textContent=item?'Edit Pengeluaran':'Catat Pengeluaran';$('tx-date').value=item?.date||localDate();$('tx-category').value=item?.category||categories[0]||'';$('tx-description').value=item?.description||'';$('tx-amount').value=item?.amount??'';$('save-tx-btn').textContent=item?'Simpan Perubahan':'Simpan Pengeluaran';$('transaction-modal').classList.add('open')}
+function openExpenseModal(item=null){
+ editingId=item?.id||null;
+ $('modal-title').textContent=item?'Edit Pengeluaran':'Catat Pengeluaran';
+ $('tx-date').value=item?.date||localDate();
+ const expenseSelect=$('tx-category');
+ // Kategori nonaktif tidak ditawarkan untuk transaksi baru.
+ // Saat mengedit transaksi lama, pertahankan kategori lamanya agar data tidak berubah.
+ if(item?.category&&!categories.includes(item.category)){
+  expenseSelect.insertAdjacentHTML('beforeend',`<option value="${escapeHTML(item.category)}">${escapeHTML(item.category)} (Nonaktif — transaksi lama)</option>`);
+ }
+ expenseSelect.value=item?.category||categories[0]||'';
+ $('tx-description').value=item?.description||'';
+ $('tx-amount').value=item?.amount??'';
+ $('save-tx-btn').textContent=item?'Simpan Perubahan':'Simpan Pengeluaran';
+ $('transaction-modal').classList.add('open')
+}
 function closeExpenseModal(){$('transaction-modal').classList.remove('open');$('transaction-form').reset();editingId=null}
-async function saveTransaction(e){e.preventDefault();if(!currentUser)return;const amount=Number($('tx-amount').value),date=$('tx-date').value,category=$('tx-category').value,description=$('tx-description').value.trim();if(!Number.isSafeInteger(amount)||amount<=0||!date||!description||!categories.includes(category)){toast('Periksa tanggal, kategori, keterangan, dan nominal.',true);return}const btn=$('save-tx-btn');btn.disabled=true;const wasEdit=!!editingId;try{const record={user_id:currentUser.id,date,category,description,amount};const result=wasEdit?await supabaseClient.from('transactions').update(record).eq('id',editingId).eq('user_id',currentUser.id).select().single():await supabaseClient.from('transactions').insert(record).select().single();if(result.error)throw result.error;closeExpenseModal();await loadAllData();toast(wasEdit?'Pengeluaran diperbarui.':'Pengeluaran berhasil disimpan.')}catch(err){console.error(err);const isCategoryConstraint=err?.code==='23514'&&String(err?.message||'').includes('transactions_category_check');if(isCategoryConstraint){toast('Kategori sudah tersimpan, tetapi database masih membatasi kategori pengeluaran. Jalankan SQL perbaikan transactions_category_check di Supabase SQL Editor, lalu coba simpan kembali.',true)}else{toast('Gagal menyimpan pengeluaran: '+err.message,true)}}finally{btn.disabled=false}}
+async function saveTransaction(e){
+ e.preventDefault();if(!currentUser)return;
+ const amount=Number($('tx-amount').value),date=$('tx-date').value,category=$('tx-category').value,description=$('tx-description').value.trim();
+ const oldItem=editingId?transactions.find(x=>String(x.id)===String(editingId)):null;
+ const isKeepingOldInactiveCategory=!!oldItem&&oldItem.category===category;
+ if(!Number.isSafeInteger(amount)||amount<=0||!date||!description||(!categories.includes(category)&&!isKeepingOldInactiveCategory)){
+  toast('Periksa tanggal, kategori, keterangan, dan nominal.',true);return
+ }
+ const btn=$('save-tx-btn');btn.disabled=true;const wasEdit=!!editingId;
+ try{
+  const record={user_id:currentUser.id,date,category,description,amount};
+  const result=wasEdit?await supabaseClient.from('transactions').update(record).eq('id',editingId).eq('user_id',currentUser.id).select().single():await supabaseClient.from('transactions').insert(record).select().single();
+  if(result.error)throw result.error;
+  closeExpenseModal();await loadAllData();toast(wasEdit?'Pengeluaran diperbarui.':'Pengeluaran berhasil disimpan.')
+ }catch(err){
+  console.error(err);
+  const isCategoryConstraint=err?.code==='23514'&&String(err?.message||'').includes('transactions_category_check');
+  if(isCategoryConstraint){toast('Kategori sudah tersimpan, tetapi database masih membatasi kategori pengeluaran. Jalankan SQL perbaikan transactions_category_check di Supabase SQL Editor, lalu coba simpan kembali.',true)}
+  else{toast('Gagal menyimpan pengeluaran: '+err.message,true)}
+ }finally{btn.disabled=false}
+}
 async function deleteTransaction(id){if(!transactions.some(x=>String(x.id)===String(id))||!confirm('Hapus catatan pengeluaran ini?'))return;try{const {error}=await supabaseClient.from('transactions').delete().eq('id',id).eq('user_id',currentUser.id);if(error)throw error;await loadAllData();toast('Pengeluaran berhasil dihapus.')}catch(err){toast('Gagal menghapus: '+err.message,true)}}
-function openIncomeModal(item=null){renderCategoryControls();editingIncomeId=item?.id||null;$('income-modal-title').textContent=item?'Edit Pemasukan':'Tambah Pemasukan';$('income-date').value=item?.date||localDate();$('income-category').value=item?.category_id||incomeCategoryRows.find(x=>x.is_active!==false)?.id||'';$('income-description').value=item?.description||'';$('income-amount').value=item?.amount??'';$('save-income-btn').textContent=item?'Simpan Perubahan':'Simpan Pemasukan';$('income-modal').classList.add('open')}
+function openIncomeModal(item=null){
+ renderCategoryControls();editingIncomeId=item?.id||null;
+ $('income-modal-title').textContent=item?'Edit Pemasukan':'Tambah Pemasukan';
+ $('income-date').value=item?.date||localDate();
+ const incomeSelect=$('income-category');
+ // Kategori nonaktif tidak ditawarkan untuk pemasukan baru.
+ // Untuk transaksi lama, tampilkan hanya kategori lama yang sedang dipakai agar tetap bisa diedit.
+ const oldCategory=item?incomeCategoryRows.find(x=>String(x.id)===String(item.category_id)):null;
+ if(oldCategory&&oldCategory.is_active===false){
+  incomeSelect.insertAdjacentHTML('beforeend',`<option value="${escapeHTML(oldCategory.id)}">${escapeHTML(oldCategory.name)} (Nonaktif — transaksi lama)</option>`);
+ }
+ incomeSelect.value=item?.category_id||incomeCategoryRows.find(x=>x.is_active!==false)?.id||'';
+ $('income-description').value=item?.description||'';
+ $('income-amount').value=item?.amount??'';
+ $('save-income-btn').textContent=item?'Simpan Perubahan':'Simpan Pemasukan';
+ $('income-modal').classList.add('open')
+}
 function closeIncomeModal(){$('income-modal').classList.remove('open');$('income-form').reset();editingIncomeId=null}
-async function saveIncome(e){e.preventDefault();if(!currentUser)return;const date=$('income-date').value,category_id=$('income-category').value,description=$('income-description').value.trim(),amount=Number($('income-amount').value);if(!date||!category_id||!incomeCategoryRows.some(x=>String(x.id)===String(category_id)&&x.is_active!==false)||!description||!Number.isSafeInteger(amount)||amount<=0){toast('Periksa tanggal, keterangan, dan nominal pemasukan.',true);return}const btn=$('save-income-btn');btn.disabled=true;const wasEdit=!!editingIncomeId;try{const record={user_id:currentUser.id,date,category_id,description,amount};const result=wasEdit?await supabaseClient.from('incomes').update(record).eq('id',editingIncomeId).eq('user_id',currentUser.id).select().single():await supabaseClient.from('incomes').insert(record).select().single();if(result.error)throw result.error;closeIncomeModal();await loadAllData();toast(wasEdit?'Pemasukan diperbarui.':'Pemasukan berhasil disimpan.')}catch(err){console.error(err);toast('Gagal menyimpan pemasukan: '+err.message,true)}finally{btn.disabled=false}}
+async function saveIncome(e){
+ e.preventDefault();if(!currentUser)return;
+ const date=$('income-date').value,category_id=$('income-category').value,description=$('income-description').value.trim(),amount=Number($('income-amount').value);
+ const oldItem=editingIncomeId?incomes.find(x=>String(x.id)===String(editingIncomeId)):null;
+ const isKeepingOldInactiveCategory=!!oldItem&&String(oldItem.category_id)===String(category_id);
+ const categoryIsActive=incomeCategoryRows.some(x=>String(x.id)===String(category_id)&&x.is_active!==false);
+ if(!date||!category_id||(!categoryIsActive&&!isKeepingOldInactiveCategory)||!description||!Number.isSafeInteger(amount)||amount<=0){
+  toast('Periksa tanggal, kategori, keterangan, dan nominal pemasukan.',true);return
+ }
+ const btn=$('save-income-btn');btn.disabled=true;const wasEdit=!!editingIncomeId;
+ try{
+  const record={user_id:currentUser.id,date,category_id,description,amount};
+  const result=wasEdit?await supabaseClient.from('incomes').update(record).eq('id',editingIncomeId).eq('user_id',currentUser.id).select().single():await supabaseClient.from('incomes').insert(record).select().single();
+  if(result.error)throw result.error;
+  closeIncomeModal();await loadAllData();toast(wasEdit?'Pemasukan diperbarui.':'Pemasukan berhasil disimpan.')
+ }catch(err){console.error(err);toast('Gagal menyimpan pemasukan: '+err.message,true)}
+ finally{btn.disabled=false}
+}
 async function deleteIncome(id){if(!incomes.some(x=>String(x.id)===String(id))||!confirm('Hapus catatan pemasukan ini?'))return;try{const {error}=await supabaseClient.from('incomes').delete().eq('id',id).eq('user_id',currentUser.id);if(error)throw error;await loadAllData();toast('Pemasukan berhasil dihapus.')}catch(err){toast('Gagal menghapus: '+err.message,true)}}
 function populateReportSelectors(){const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];$('report-month').innerHTML=months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');const y=new Date().getFullYear();$('report-year').innerHTML=Array.from({length:11},(_,i)=>y-5+i).map(v=>`<option value="${v}">${v}</option>`).join('')}
 function exportPDF(){
@@ -469,10 +537,10 @@ function exportPDF(){
   });
  }
  const footerLines=[
-  'CUKUPIN — Kelola hari ini, siapkan masa depan 😎',
-  'Kelola keuangan dengan bijak: dahulukan kebutuhan, sisihkan tabungan dan catat setiap pemasukan serta pengeluaran ✅',
-  'Semoga setiap ikhtiar membawa keberkahan, kebutuhan tercukupi dan rencana keuangan ke depan berjalan lebih baik 🤲',
-  'with ♥️, jualinjualan'
+  'CUKUPIN — Kelola hari ini, siapkan masa depan.',
+  'Kelola keuangan dengan bijak: dahulukan kebutuhan, sisihkan tabungan, dan catat setiap pemasukan serta pengeluaran.',
+  'Semoga setiap ikhtiar membawa keberkahan, kebutuhan tercukupi, dan rencana keuangan ke depan berjalan lebih baik.',
+  'with love, jualinjualan'
  ];
  const footerText=footerLines.map((t,i)=>({text:t,lines:doc.splitTextToSize(t,right-left)}));
  const footerHeight=footerText.reduce((sum,x,i)=>sum+x.lines.length*(i===0?4.5:4)+ (i===3?0:2),0)+5;
