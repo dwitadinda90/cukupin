@@ -359,20 +359,21 @@ function displayName(user){const metadata=user?.user_metadata?.full_name||user?.
 function showLogin(){$('auth-screen').classList.remove('hidden');$('app').classList.add('hidden');$('auth-login').classList.toggle('hidden',recoveryMode);$('auth-recovery').classList.toggle('hidden',!recoveryMode);$('auth-heading').textContent=recoveryMode?'Buat Password Baru':'Login Please 🤗'}
 function showApp(){$('auth-screen').classList.add('hidden');$('app').classList.remove('hidden');$('user-email').textContent=currentUser?.email||'';$('greeting').textContent='Halo, '+displayName(currentUser)+'!'}
 function setMonthInputs(){const m=currentMonth();['home-month','income-month','history-month'].forEach(id=>$(id).value=m);const d=new Date(m+'-01T12:00:00');$('month-label').textContent=d.toLocaleDateString('id-ID',{month:'long',year:'numeric'});$('report-month').value=String(d.getMonth()+1);$('report-year').value=String(d.getFullYear())}
+function isCategoryActive(item){return !(item?.is_active===false||item?.is_active===0||String(item?.is_active).toLowerCase()==='false'||String(item?.is_active)==='0');}
 function renderCategoryControls(){
  const expenseSelect=$('tx-category'),filterSelect=$('history-category'),incomeSelect=$('income-category'),incomeFilterSelect=$('income-history-category');
  const oldExpense=expenseSelect.value,oldFilter=filterSelect.value,oldIncome=incomeSelect.value,oldIncomeFilter=incomeFilterSelect.value;
- const activeExpenses=expenseCategoryRows.filter(x=>x.is_active!==false);
+ const activeExpenses=expenseCategoryRows.filter(isCategoryActive);
  categories=activeExpenses.map(x=>String(x.name||'').trim()).filter(Boolean);
- incomeCategories=incomeCategoryRows.filter(x=>x.is_active!==false).map(x=>String(x.name||'').trim()).filter(Boolean);
+ incomeCategories=incomeCategoryRows.filter(isCategoryActive).map(x=>String(x.name||'').trim()).filter(Boolean);
  expenseSelect.innerHTML='<option value="">Pilih kategori</option>'+activeExpenses.map(x=>`<option value="${escapeHTML(x.name)}">${escapeHTML(x.name)}</option>`).join('');
- filterSelect.innerHTML='<option value="">Semua kategori</option>'+expenseCategoryRows.map(x=>`<option value="${escapeHTML(x.name)}">${escapeHTML(x.name)}${x.is_active===false?' (Nonaktif)':''}</option>`).join('');
- incomeFilterSelect.innerHTML='<option value="">Semua kategori</option>'+incomeCategoryRows.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.name)}${x.is_active===false?' (Nonaktif)':''}</option>`).join('');
- incomeSelect.innerHTML='<option value="">Pilih kategori</option>'+incomeCategoryRows.filter(x=>x.is_active!==false).map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.name)}</option>`).join('');
+ filterSelect.innerHTML='<option value="">Semua kategori</option>'+expenseCategoryRows.map(x=>`<option value="${escapeHTML(x.name)}">${escapeHTML(x.name)}${!isCategoryActive(x)?' (Nonaktif)':''}</option>`).join('');
+ incomeFilterSelect.innerHTML='<option value="">Semua kategori</option>'+incomeCategoryRows.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.name)}${!isCategoryActive(x)?' (Nonaktif)':''}</option>`).join('');
+ incomeSelect.innerHTML='<option value="">Pilih kategori</option>'+incomeCategoryRows.filter(isCategoryActive).map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.name)}</option>`).join('');
  if(categories.includes(oldExpense))expenseSelect.value=oldExpense;if(expenseCategoryRows.some(x=>x.name===oldFilter))filterSelect.value=oldFilter;if(incomeFilterSelect.querySelector(`option[value="${CSS.escape(oldIncomeFilter)}"]`))incomeFilterSelect.value=oldIncomeFilter;if(incomeSelect.querySelector(`option[value="${CSS.escape(oldIncome)}"]`))incomeSelect.value=oldIncome;
  expenseSelect.disabled=!activeExpenses.length;$('add-btn').disabled=!activeExpenses.length;incomeSelect.disabled=!incomeCategories.length;$('income-category-hint').classList.toggle('hidden',incomeCategories.length>0);$('add-income-btn').disabled=false;
- $('managed-category-list').innerHTML=expenseCategoryRows.length?expenseCategoryRows.map(x=>`<div class="category-chip" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${escapeHTML(x.name)} · ${x.is_active===false?'Nonaktif':'Aktif'}</span><button type="button" class="btn ghost" style="min-height:32px;padding:5px 9px" data-expense-cat-edit="${escapeHTML(x.id)}">Edit</button></div>`).join(''):'<div class="empty">Belum ada kategori.</div>';
- $('managed-income-category-list').innerHTML=incomeCategoryRows.length?incomeCategoryRows.map(x=>`<div class="category-chip" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${escapeHTML(x.name)} · ${x.is_active===false?'Nonaktif':'Aktif'}</span><button type="button" class="btn ghost" style="min-height:32px;padding:5px 9px" data-income-cat-edit="${escapeHTML(x.id)}">Edit</button></div>`).join(''):'<div class="empty">Belum ada kategori.</div>';
+ $('managed-category-list').innerHTML=expenseCategoryRows.length?expenseCategoryRows.map(x=>`<div class="category-chip" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${escapeHTML(x.name)} · ${isCategoryActive(x)?'Aktif':'Nonaktif'}</span><button type="button" class="btn ghost" style="min-height:32px;padding:5px 9px" data-expense-cat-edit="${escapeHTML(x.id)}">Edit</button></div>`).join(''):'<div class="empty">Belum ada kategori.</div>';
+ $('managed-income-category-list').innerHTML=incomeCategoryRows.length?incomeCategoryRows.map(x=>`<div class="category-chip" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>${escapeHTML(x.name)} · ${isCategoryActive(x)?'Aktif':'Nonaktif'}</span><button type="button" class="btn ghost" style="min-height:32px;padding:5px 9px" data-income-cat-edit="${escapeHTML(x.id)}">Edit</button></div>`).join(''):'<div class="empty">Belum ada kategori.</div>';
 }
 function openCategoryModal(){$('category-name').value='';$('category-modal').classList.add('open');renderCategoryControls();$('category-name').focus()}
 function closeCategoryModal(){$('category-modal').classList.remove('open');$('category-form').reset()}
@@ -382,8 +383,37 @@ function makeCategorySlug(value){return String(value||'').normalize('NFD').repla
 async function createCategory(table,inputId,buttonId,rows){const name=$(inputId).value.trim().replace(/\s+/g,' ');if(!name)throw new Error('Nama kategori wajib diisi.');if(rows.some(x=>x.name.toLocaleLowerCase('id-ID')===name.toLocaleLowerCase('id-ID')))throw new Error('Kategori tersebut sudah tersedia.');const {data:slugs,error:slugError}=await supabaseClient.from(table).select('slug').eq('user_id',currentUser.id);if(slugError)throw slugError;const used=new Set((slugs||[]).map(x=>String(x.slug||'')));const base=makeCategorySlug(name);let slug=base,n=2;while(used.has(slug)){slug=base+'-'+n++;}const {error}=await supabaseClient.from(table).insert({user_id:currentUser.id,name,slug,is_active:true});if(error)throw error;await loadAllData();$(inputId).value='';toast('Kategori berhasil ditambahkan dan berstatus Aktif.')}
 async function saveCategory(e){e.preventDefault();const b=$('save-category-btn');b.disabled=true;try{await createCategory('categories','category-name','save-category-btn',expenseCategoryRows)}catch(err){toast('Gagal menambahkan kategori: '+err.message,true)}finally{b.disabled=false}}
 async function saveIncomeCategory(e){e.preventDefault();const b=$('save-income-category-btn');b.disabled=true;try{await createCategory('income_categories','income-category-name','save-income-category-btn',incomeCategoryRows)}catch(err){toast('Gagal menambahkan kategori: '+err.message,true)}finally{b.disabled=false}}
-function editCategory(table,id,rows,label){const item=rows.find(x=>String(x.id)===String(id));if(!item)return;editingCategoryInfo={table,id,rows,label};$('category-edit-title').textContent='Edit '+label;$('edit-category-name').value=item.name;document.querySelector(`input[name=\"edit-category-status\"][value=\"${item.is_active===false?'false':'true'}\"]`).checked=true;$('category-edit-modal').classList.add('open')}
-async function saveEditedCategory(e){e.preventDefault();if(!editingCategoryInfo)return;const {table,id,rows,label}=editingCategoryInfo,clean=$('edit-category-name').value.trim().replace(/\s+/g,' '),active=document.querySelector('input[name=\"edit-category-status\"]:checked')?.value==='true';if(!clean){toast('Nama kategori tidak boleh kosong.',true);return}if(rows.some(x=>String(x.id)!==String(id)&&x.name.toLocaleLowerCase('id-ID')===clean.toLocaleLowerCase('id-ID'))){toast('Nama kategori sudah digunakan.',true);return}try{const {error}=await supabaseClient.from(table).update({name:clean,slug:makeCategorySlug(clean),is_active:active}).eq('id',id).eq('user_id',currentUser.id);if(error)throw error;$('category-edit-modal').classList.remove('open');editingCategoryInfo=null;await loadAllData();toast(label+' berhasil diperbarui.')}catch(err){toast('Gagal mengubah kategori: '+err.message,true)}}
+function editCategory(table,id,rows,label){const item=rows.find(x=>String(x.id)===String(id));if(!item)return;editingCategoryInfo={table,id,rows,label};$('category-edit-title').textContent='Edit '+label;$('edit-category-name').value=item.name;document.querySelector(`input[name=\"edit-category-status\"][value=\"${isCategoryActive(item)?'true':'false'}\"]`).checked=true;$('category-edit-modal').classList.add('open')}
+async function saveEditedCategory(e){
+ e.preventDefault();
+ if(!editingCategoryInfo)return;
+ const {table,id,rows,label}=editingCategoryInfo;
+ const clean=$('edit-category-name').value.trim().replace(/\s+/g,' ');
+ const active=document.querySelector('input[name="edit-category-status"]:checked')?.value==='true';
+ if(!clean){toast('Nama kategori tidak boleh kosong.',true);return}
+ if(rows.some(x=>String(x.id)!==String(id)&&String(x.name).toLocaleLowerCase('id-ID')===clean.toLocaleLowerCase('id-ID'))){
+  toast('Nama kategori sudah digunakan.',true);return;
+ }
+ const saveButton=$('category-edit-form').querySelector('button[type="submit"]');
+ saveButton.disabled=true;
+ try{
+  // Simpan perubahan pada tabel yang sesuai, baik kategori pemasukan maupun pengeluaran.
+  const {data,error}=await supabaseClient.from(table)
+   .update({name:clean,slug:makeCategorySlug(clean),is_active:active})
+   .eq('id',id).eq('user_id',currentUser.id)
+   .select('id,name,is_active').maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error('Database tidak mengembalikan data yang diperbarui. Periksa kebijakan akses (RLS) tabel '+table+' di Supabase.');
+  $('category-edit-modal').classList.remove('open');
+  editingCategoryInfo=null;
+  await loadAllData();
+  toast(label+' berhasil diperbarui menjadi '+(active?'Aktif':'Nonaktif')+'.');
+ }catch(err){
+  toast('Gagal mengubah '+label.toLowerCase()+': '+(err.message||'Kesalahan tidak diketahui.'),true);
+ }finally{
+  saveButton.disabled=false;
+ }
+}
 async function loadAllData(){if(!currentUser)throw new Error('Akun belum login.');const [tx,inc,cat,icat]=await Promise.all([supabaseClient.from('transactions').select('id,user_id,date,category,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),supabaseClient.from('incomes').select('id,user_id,date,category_id,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),supabaseClient.from('categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true}),supabaseClient.from('income_categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true})]);if(tx.error)throw tx.error;if(inc.error)throw inc.error;if(cat.error)throw cat.error;if(icat.error)throw icat.error;transactions=tx.data||[];incomes=inc.data||[];expenseCategoryRows=cat.data||[];incomeCategoryRows=icat.data||[];renderCategoryControls();renderAll()}
 function monthRows(month){return [...incomes.filter(x=>String(x.date).slice(0,7)===month).map(x=>({...x,kind:'Pemasukan',category:incomeCategoryRows.find(c=>String(c.id)===String(x.category_id))?.name||'Pemasukan'})),...transactions.filter(x=>String(x.date).slice(0,7)===month).map(x=>({...x,kind:'Pengeluaran'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.created_at||'').localeCompare(String(b.created_at||'')))}
 function selectedHomeMonth(){return $('home-month').value||currentMonth()}
@@ -463,10 +493,10 @@ function openIncomeModal(item=null){
  // Kategori nonaktif tidak ditawarkan untuk pemasukan baru.
  // Untuk transaksi lama, tampilkan hanya kategori lama yang sedang dipakai agar tetap bisa diedit.
  const oldCategory=item?incomeCategoryRows.find(x=>String(x.id)===String(item.category_id)):null;
- if(oldCategory&&oldCategory.is_active===false){
+ if(oldCategory&&!isCategoryActive(oldCategory)){
   incomeSelect.insertAdjacentHTML('beforeend',`<option value="${escapeHTML(oldCategory.id)}">${escapeHTML(oldCategory.name)} (Nonaktif — transaksi lama)</option>`);
  }
- incomeSelect.value=item?.category_id||incomeCategoryRows.find(x=>x.is_active!==false)?.id||'';
+ incomeSelect.value=item?.category_id||incomeCategoryRows.find(isCategoryActive)?.id||'';
  $('income-description').value=item?.description||'';
  $('income-amount').value=item?.amount??'';
  $('save-income-btn').textContent=item?'Simpan Perubahan':'Simpan Pemasukan';
@@ -478,7 +508,7 @@ async function saveIncome(e){
  const date=$('income-date').value,category_id=$('income-category').value,description=$('income-description').value.trim(),amount=Number($('income-amount').value);
  const oldItem=editingIncomeId?incomes.find(x=>String(x.id)===String(editingIncomeId)):null;
  const isKeepingOldInactiveCategory=!!oldItem&&String(oldItem.category_id)===String(category_id);
- const categoryIsActive=incomeCategoryRows.some(x=>String(x.id)===String(category_id)&&x.is_active!==false);
+ const categoryIsActive=incomeCategoryRows.some(x=>String(x.id)===String(category_id)&&isCategoryActive(x));
  if(!date||!category_id||(!categoryIsActive&&!isKeepingOldInactiveCategory)||!description||!Number.isSafeInteger(amount)||amount<=0){
   toast('Periksa tanggal, kategori, keterangan, dan nominal pemasukan.',true);return
  }
