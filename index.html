@@ -249,6 +249,23 @@
  .expense-heading-actions .btn{width:100%}
 }
 
+
+/* Grafik donat Beranda memakai palet pastel yang sama dengan visualisasi PDF. */
+.home-chart-wrap{display:grid;justify-items:center;gap:20px;width:100%;padding:8px 0 2px}
+.home-donut{--donut-size:clamp(176px,28vw,232px);position:relative;width:var(--donut-size);height:var(--donut-size);flex:0 0 auto;border-radius:50%;background:conic-gradient(#e8e8e2 0deg 360deg);box-shadow:0 9px 18px rgba(49,91,71,.10),inset 0 1px 2px rgba(255,255,255,.9);isolation:isolate}
+.home-donut::before{content:"";position:absolute;inset:23%;z-index:1;border-radius:50%;background:linear-gradient(145deg,#fff 0%,#fbfaf5 100%);box-shadow:inset 0 2px 7px rgba(38,58,48,.08),0 1px 2px rgba(255,255,255,.9)}
+.home-donut-center{position:absolute;inset:23%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;border-radius:50%;pointer-events:none}
+.home-donut-center span{font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--muted)}
+.home-donut-center strong{font-size:clamp(12px,2vw,16px);line-height:1.25;color:var(--dark);overflow-wrap:anywhere;max-width:100%}
+.home-legend{width:min(100%,650px);display:grid;gap:0;margin:0 auto}
+.home-legend-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #edf0e9;font-size:13px;min-width:0}
+.home-legend-row:last-child{border-bottom:0}
+.home-legend-name{display:flex;align-items:center;gap:9px;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.home-legend-dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;box-shadow:inset 0 1px 2px rgba(255,255,255,.8),0 1px 2px rgba(38,58,48,.13)}
+.home-legend-amount{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.home-legend-percent{min-width:48px;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.home-chart-wrap{gap:13px;padding-top:2px}.home-donut{--donut-size:clamp(170px,58vw,210px)}.home-legend-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:9px 0}.home-legend-name{font-size:12px}.home-legend-amount{font-size:12px}.home-legend-percent{grid-column:2;grid-row:2;text-align:right;font-size:11px}.home-legend-name{grid-row:1/3}.home-legend-amount{grid-column:2;grid-row:1}}
+
 </style>
 </head>
 <body>
@@ -298,7 +315,7 @@
    <div class="summary-card"><div class="label">Total pengeluaran</div><div class="value negative" id="home-expense">Rp0</div></div>
    <div class="summary-card"><div class="label">Sisa uang</div><div class="value" id="home-balance">Rp0</div></div>
   </div>
-  <section class="section"><div class="section-head"><h2>Pengeluaran berdasarkan kategori</h2></div><div id="category-summary" class="category-list"></div></section>
+  <section class="section"><div class="section-head"><h2>Pengeluaran berdasarkan kategori</h2></div><div id="category-summary" class="home-chart-wrap" aria-live="polite"></div></section>
   <section class="section"><div class="section-head"><h2>Aktivitas bulan ini</h2></div><div id="home-activity" class="transactions"></div></section>
  </section>
  <section id="income-page" class="page-panel">
@@ -416,9 +433,70 @@ async function saveEditedCategory(e){
 }
 async function loadAllData(){if(!currentUser)throw new Error('Akun belum login.');const [tx,inc,cat,icat]=await Promise.all([supabaseClient.from('transactions').select('id,user_id,date,category,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),supabaseClient.from('incomes').select('id,user_id,date,category_id,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),supabaseClient.from('categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true}),supabaseClient.from('income_categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true})]);if(tx.error)throw tx.error;if(inc.error)throw inc.error;if(cat.error)throw cat.error;if(icat.error)throw icat.error;transactions=tx.data||[];incomes=inc.data||[];expenseCategoryRows=cat.data||[];incomeCategoryRows=icat.data||[];renderCategoryControls();renderAll()}
 function monthRows(month){return [...incomes.filter(x=>String(x.date).slice(0,7)===month).map(x=>({...x,kind:'Pemasukan',category:incomeCategoryRows.find(c=>String(c.id)===String(x.category_id))?.name||'Pemasukan'})),...transactions.filter(x=>String(x.date).slice(0,7)===month).map(x=>({...x,kind:'Pengeluaran'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.created_at||'').localeCompare(String(b.created_at||'')))}
+
+// Menghasilkan warna pastel berdasarkan urutan kategori; rumusnya sama dengan palet Donut Chart PDF.
+function pastelCategoryColor(index){
+ // Sudut rona memakai golden angle agar warna kategori berdekatan tetap mudah dibedakan.
+ const hue=(index*137.508+8)%360;
+ // Saturasi dan tingkat terang dibuat lembut supaya nyaman dilihat di layar laptop maupun HP.
+ return `hsl(${hue.toFixed(2)} 52% 70%)`;
+}
+
 function selectedHomeMonth(){return $('home-month').value||currentMonth()}
 function renderAll(){renderHome();renderIncomes();renderExpenses();renderReport()}
-function renderHome(){const m=selectedHomeMonth(),inc=incomes.filter(x=>String(x.date).slice(0,7)===m).reduce((s,x)=>s+Number(x.amount),0),exp=transactions.filter(x=>String(x.date).slice(0,7)===m).reduce((s,x)=>s+Number(x.amount),0),balance=inc-exp;$('month-label').textContent=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});$('home-income').textContent=money(inc);$('home-expense').textContent=money(exp);$('home-balance').textContent=money(balance);$('home-balance').className='value '+(balance>=0?'positive':'negative');const sums=categories.map(c=>({category:c,total:transactions.filter(t=>String(t.date).slice(0,7)===m&&t.category===c).reduce((s,t)=>s+Number(t.amount),0)}));const max=Math.max(1,...sums.map(x=>x.total));$('category-summary').innerHTML=sums.length?sums.map(x=>`<div class="category-row"><span class="category-name">${escapeHTML(x.category)}</span><span class="category-amount">${money(x.total)}</span><div class="track"><span style="width:${x.total/max*100}%"></span></div></div>`).join(''):'<div class="empty">Belum ada kategori pengeluaran. Tambahkan melalui menu Pengeluaran.</div>';const rows=monthRows(m).slice(0,8);$('home-activity').innerHTML=rows.length?rows.map(row=>`<article class="tx"><div class="tx-top"><div><div class="tx-title">${escapeHTML(row.description)}</div><div class="tx-meta">${escapeHTML(row.date)} · ${row.kind}</div></div><div class="tx-amount ${row.kind==='Pemasukan'?'income':'expense'}">${row.kind==='Pemasukan'?'+':'−'}${money(row.amount)}</div></div></article>`).join(''):'<div class="empty">Belum ada aktivitas pada bulan ini.</div>'}
+function renderHome(){
+ // Ambil bulan beranda yang sedang dipilih pengguna.
+ const m=selectedHomeMonth();
+ // Hitung pemasukan aktual pada bulan terpilih.
+ const inc=incomes.filter(x=>String(x.date).slice(0,7)===m).reduce((sum,item)=>sum+Number(item.amount||0),0);
+ // Ambil transaksi pengeluaran aktual pada bulan terpilih.
+ const monthExpenses=transactions.filter(item=>String(item.date).slice(0,7)===m);
+ // Hitung total pengeluaran dari transaksi aktual.
+ const exp=monthExpenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
+ // Hitung saldo sebagai total pemasukan dikurangi total pengeluaran.
+ const balance=inc-exp;
+ // Perbarui label bulan dalam bahasa Indonesia.
+ $('month-label').textContent=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ // Perbarui tiga kartu ringkasan tanpa mengubah struktur maupun fungsi sebelumnya.
+ $('home-income').textContent=money(inc);
+ $('home-expense').textContent=money(exp);
+ $('home-balance').textContent=money(balance);
+ $('home-balance').className='value '+(balance>=0?'positive':'negative');
+ // Gunakan fungsi pengelompokan yang sama dengan laporan PDF agar kategori historis tetap dihitung.
+ const chartItems=aggregateExpenseCategories(monthExpenses);
+ // Jika belum ada transaksi, tampilkan pesan kosong dan jangan membuat diagram tanpa data.
+ if(!chartItems.length||exp<=0){
+  $('category-summary').innerHTML='<div class="empty">Belum ada pengeluaran pada bulan ini.</div>';
+ }else{
+  // Siapkan setiap segmen diagram berdasarkan persentase nominal kategori terhadap total pengeluaran.
+  let currentAngle=0;
+  const segments=chartItems.map((item,index)=>{
+   // Hitung proporsi kategori dengan total pengeluaran sebagai pembagi.
+   const percentage=(Number(item.total)/exp)*100;
+   // Ubah proporsi menjadi sudut pada lingkaran 360 derajat.
+   const nextAngle=currentAngle+(percentage*3.6);
+   // Ambil warna pastel sesuai urutan kategori dan palet pada PDF.
+   const color=pastelCategoryColor(index);
+   // Bentuk satu potongan conic-gradient untuk kategori ini.
+   const segment=`${color} ${currentAngle.toFixed(3)}deg ${nextAngle.toFixed(3)}deg`;
+   // Simpan sudut akhir untuk awal segmen kategori berikutnya.
+   currentAngle=nextAngle;
+   // Kembalikan data segmen agar diagram dan legenda memakai warna yang identik.
+   return {...item,percentage,color,segment};
+  });
+  // Satukan seluruh segmen menjadi diagram donat; garis putih tipis memisahkan tiap kategori.
+  const gradientStops=segments.map(item=>item.segment).join(', ');
+  // Buat diagram di tengah dengan total pengeluaran pada bagian tengah lubang donat.
+  const donut=`<div class="home-donut" role="img" aria-label="Diagram donat pengeluaran berdasarkan kategori" style="background:conic-gradient(${gradientStops});"><div class="home-donut-center"><span>TOTAL</span><strong>${money(exp)}</strong></div></div>`;
+  // Buat legenda satu kolom, diurutkan dari pengeluaran terbesar ke terkecil.
+  const legend=segments.map(item=>`<div class="home-legend-row"><span class="home-legend-name"><i class="home-legend-dot" style="background:${item.color}" aria-hidden="true"></i>${escapeHTML(item.category)}</span><span class="home-legend-amount">${money(item.total)}</span><span class="home-legend-percent">${item.percentage.toFixed(1).replace('.',',')}%</span></div>`).join('');
+  // Tampilkan diagram dan legenda dalam satu wadah responsif agar konsisten dengan laporan PDF.
+  $('category-summary').innerHTML=donut+`<div class="home-legend" aria-label="Rincian pengeluaran per kategori">${legend}</div>`;
+ }
+ // Pertahankan daftar aktivitas bulanan yang sudah ada.
+ const rows=monthRows(m).slice(0,8);
+ $('home-activity').innerHTML=rows.length?rows.map(row=>`<article class="tx"><div class="tx-top"><div><div class="tx-title">${escapeHTML(row.description)}</div><div class="tx-meta">${escapeHTML(row.date)} · ${row.kind}</div></div><div class="tx-amount ${row.kind==='Pemasukan'?'income':'expense'}">${row.kind==='Pemasukan'?'+':'−'}${money(row.amount)}</div></div></article>`).join(''):'<div class="empty">Belum ada aktivitas pada bulan ini.</div>';
+}
 function renderIncomes(){
  document.querySelectorAll('[data-pager="income"]').forEach(el=>el.closest('.pagination')?.remove());
  const m=$('income-month').value||currentMonth(),c=$('income-history-category').value;
@@ -436,13 +514,35 @@ function renderExpenses(){
  $('transaction-list').insertAdjacentHTML('afterend',paginationHTML(page,'expense'));
 }
 function reportMonth(){return `${$('report-year').value}-${String($('report-month').value).padStart(2,'0')}`}
+// Mengelompokkan transaksi pengeluaran berdasarkan nama kategori yang benar-benar muncul pada transaksi.
+// Cara ini tetap memasukkan kategori historis yang sekarang sudah dinonaktifkan.
+function aggregateExpenseCategories(expenseRows){
+ // Siapkan penampung total berdasarkan nama kategori agar kategori tidak terhitung ganda.
+ const totals=new Map();
+ // Periksa setiap transaksi pengeluaran dari bulan laporan yang dipilih.
+ expenseRows.forEach(row=>{
+  // Ambil nama kategori transaksi, atau gunakan label umum jika data lama kosong.
+  const category=String(row.category||'Tanpa kategori');
+  // Tambahkan nominal transaksi ke akumulasi kategori terkait.
+  totals.set(category,(totals.get(category)||0)+Number(row.amount||0));
+ });
+ // Ubah hasil pengelompokan menjadi array, buang nominal nol, lalu urutkan terbesar ke terkecil.
+ return [...totals.entries()].map(([category,total])=>({category,total})).filter(item=>item.total>0).sort((a,b)=>b.total-a.total);
+}
 function renderReport(){
+ // Ambil periode laporan beserta seluruh transaksi pada periode tersebut.
  const m=reportMonth(),rows=monthRows(m),incomeRows=rows.filter(x=>x.kind==='Pemasukan'),expenseRows=rows.filter(x=>x.kind==='Pengeluaran');
+ // Hitung total pemasukan, pengeluaran, dan saldo dari data aktual.
  const inc=incomeRows.reduce((s,x)=>s+Number(x.amount),0),exp=expenseRows.reduce((s,x)=>s+Number(x.amount),0),bal=inc-exp;
+ // Perbarui tiga kartu ringkasan laporan pada halaman web.
  $('report-income').textContent=money(inc);$('report-expense').textContent=money(exp);$('report-balance').textContent=money(bal);$('report-balance').className='value '+(bal>=0?'positive':'negative');
- const sums=categories.map(category=>({category,total:expenseRows.filter(x=>x.category===category).reduce((s,x)=>s+Number(x.amount),0)}));
+ // Buat daftar kategori hanya dari transaksi aktual, termasuk kategori historis yang nonaktif.
+ const sums=aggregateExpenseCategories(expenseRows);
+ // Tampilkan rincian kategori yang sudah diurutkan dari pengeluaran terbesar.
  $('report-category-summary').innerHTML=`<table class="report-category-table"><thead><tr><th>Kategori</th><th>Total pengeluaran</th></tr></thead><tbody>${sums.map(x=>`<tr><td>${escapeHTML(x.category)}</td><td>${money(x.total)}</td></tr>`).join('')}<tr><th>Total pengeluaran</th><th>${money(exp)}</th></tr></tbody></table>`;
+ // Siapkan halaman tabel transaksi dengan mekanisme pagination yang sudah tersedia.
  const detailPage=paginate(rows,reportPage);reportPage=detailPage.page;
+ // Tampilkan seluruh rincian transaksi halaman aktif atau pesan jika bulan tersebut kosong.
  $('report-detail').innerHTML=rows.length?`<table class="report-table"><thead><tr><th>Nomor</th><th>Kategori</th><th>Tanggal</th><th>Deskripsi</th><th>Nominal</th></tr></thead><tbody>${detailPage.items.map((x,i)=>`<tr><td>${(detailPage.page-1)*PAGE_SIZE+i+1}</td><td class="${x.kind==='Pemasukan'?'type-income':'type-expense'}">${escapeHTML(x.category||'')}</td><td>${escapeHTML(x.date)}</td><td>${escapeHTML(x.description)}</td><td>${money(x.amount)}</td></tr>`).join('')}</tbody></table>${paginationHTML(detailPage,'report')}`:'<div class="empty">Belum ada transaksi pada bulan yang dipilih.</div>';
 }
 function switchPage(id){document.querySelectorAll('.page-panel').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));if(id==='report-page')renderReport()}
@@ -523,60 +623,271 @@ async function saveIncome(e){
 }
 async function deleteIncome(id){if(!incomes.some(x=>String(x.id)===String(id))||!confirm('Hapus catatan pemasukan ini?'))return;try{const {error}=await supabaseClient.from('incomes').delete().eq('id',id).eq('user_id',currentUser.id);if(error)throw error;await loadAllData();toast('Pemasukan berhasil dihapus.')}catch(err){toast('Gagal menghapus: '+err.message,true)}}
 function populateReportSelectors(){const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];$('report-month').innerHTML=months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');const y=new Date().getFullYear();$('report-year').innerHTML=Array.from({length:11},(_,i)=>y-5+i).map(v=>`<option value="${v}">${v}</option>`).join('')}
+// Membuat PDF laporan keuangan lengkap untuk bulan dan tahun yang sedang dipilih.
 function exportPDF(){
+ // Pastikan pustaka jsPDF sudah tersedia sebelum proses ekspor dijalankan.
  if(!window.jspdf?.jsPDF){toast('Library PDF belum termuat. Periksa koneksi internet lalu coba lagi.',true);return}
- const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),m=reportMonth(),rows=monthRows(m),monthName=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ // Ambil konstruktor jsPDF dan buat dokumen berukuran A4 dengan satuan milimeter.
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
+ // Ambil periode laporan, transaksi periode tersebut, dan nama bulan dalam bahasa Indonesia.
+ const m=reportMonth(),rows=monthRows(m),monthName=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ // Pisahkan transaksi pemasukan dan pengeluaran sesuai penanda jenis transaksi.
  const incomeRows=rows.filter(x=>x.kind==='Pemasukan'),expenseRows=rows.filter(x=>x.kind==='Pengeluaran');
- const inc=incomeRows.reduce((s,x)=>s+Number(x.amount),0),exp=expenseRows.reduce((s,x)=>s+Number(x.amount),0),bal=inc-exp;
- const categoryTotals=categories.map(category=>({category,total:expenseRows.filter(x=>x.category===category).reduce((s,x)=>s+Number(x.amount),0)}));
- const pageW=210,left=14,right=196;let y=42;
- const line=(yy)=>{doc.setDrawColor(220,228,220);doc.line(left,yy,right,yy)};
+ // Hitung total pemasukan, pengeluaran, dan saldo berdasarkan transaksi aktual.
+ const inc=incomeRows.reduce((sum,item)=>sum+Number(item.amount),0),exp=expenseRows.reduce((sum,item)=>sum+Number(item.amount),0),bal=inc-exp;
+ // Ambil kategori pengeluaran aktual; kategori nonaktif tetap tampil jika memiliki transaksi historis.
+ const categoryTotals=aggregateExpenseCategories(expenseRows);
+ // Tetapkan batas halaman A4 dan margin kiri-kanan dokumen.
+ const pageW=210,left=14,right=196,contentWidth=right-left;
+ // Atur posisi vertikal awal isi laporan setelah bagian kepala dokumen.
+ let y=42;
+ // Buat warna kategori secara dinamis agar setiap kategori tetap memperoleh warna berbeda.
+ const colorForIndex=(index)=>{
+  // Sebarkan rona warna menggunakan sudut emas agar warna berdekatan tidak terlalu mirip.
+  const hue=(index*137.508+8)%360,saturation=0.52,lightness=0.70; // Warna lebih cerah dan pastel agar diagram tampak segar, tetapi tetap lembut.
+  // Hitung komponen bantu konversi warna HSL ke RGB.
+  const chroma=(1-Math.abs(2*lightness-1))*saturation,secondary=chroma*(1-Math.abs((hue/60)%2-1)),offset=lightness-chroma/2;
+  // Tentukan komponen RGB awal sesuai sektor rona warna.
+  let red=0,green=0,blue=0;
+  // Pilih kombinasi RGB sesuai rentang rona warna.
+  if(hue<60){red=chroma;green=secondary}else if(hue<120){red=secondary;green=chroma}else if(hue<180){green=chroma;blue=secondary}else if(hue<240){green=secondary;blue=chroma}else if(hue<300){red=secondary;blue=chroma}else{red=chroma;blue=secondary}
+  // Kembalikan warna RGB 0-255 dengan tingkat kecerahan yang lembut.
+  return [red,green,blue].map(value=>Math.round((value+offset)*255));
+ };
+ // Buat garis pemisah tipis dengan warna netral khas laporan keuangan.
+ const line=(yy)=>{doc.setDrawColor(220,228,220);doc.setLineWidth(0.25);doc.line(left,yy,right,yy)};
+ // Gambar kepala halaman yang konsisten pada halaman pertama maupun halaman lanjutan.
  const pageHeader=()=>{
+  // Ambil logo Cukupin dari elemen logo autentikasi yang sudah ada di halaman.
   const logo=$('auth-screen').querySelector('.auth-logo');
-  if(logo?.complete&&logo.naturalWidth){try{doc.addImage(logo.src,'PNG',left,8,19,19)}catch(e){console.warn('Logo tidak dapat dimasukkan ke PDF:',e)}}
+  // Masukkan logo jika gambar sudah selesai dimuat dan memiliki ukuran yang valid.
+  if(logo?.complete&&logo.naturalWidth){try{doc.addImage(logo.src,'PNG',left,8,19,19)}catch(error){console.warn('Logo tidak dapat dimasukkan ke PDF:',error)}}
+  // Tampilkan nama aplikasi dengan tipografi tegas.
   doc.setTextColor(45,76,58);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('CUKUPIN',38,15);
+  // Tampilkan tagline aplikasi tepat di bawah nama Cukupin.
   doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text('Biar gaji tahu ke mana harus pergi.',38,21);
+  // Tampilkan label akun dan email pengguna di sisi kanan kepala halaman.
   doc.setFontSize(8);doc.setTextColor(90,100,92);doc.text('Laporan akun:',right,12,{align:'right'});
   doc.setFont('helvetica','bold');doc.text(String(currentUser?.email||'-'),right,17,{align:'right'});
+  // Tampilkan judul laporan dan periode yang sedang diekspor.
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('LAPORAN KEUANGAN BULANAN · '+monthName,left,33);
+  // Pisahkan kepala halaman dari isi laporan.
   line(36);
  };
+ // Tampilkan judul bagian dan geser posisi tulis ke bawah judul.
  const heading=(title)=>{doc.setTextColor(40,55,45);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(title,left,y);y+=7};
- const ensureSpace=(height)=>{if(y+height>263){doc.addPage();pageHeader();y=43;}};
- const tableHeader=()=>{doc.setFillColor(239,244,237);doc.rect(left,y-4,right-left,8,'F');doc.setTextColor(45,65,50);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('Nomor',left+2,y+1);doc.text('Kategori',left+17,y+1);doc.text('Tanggal',left+65,y+1);doc.text('Deskripsi',left+91,y+1);doc.text('Nominal',right-2,y+1,{align:'right'});y+=8;doc.setFont('helvetica','normal');};
+ // Pindahkan isi ke halaman baru jika ruang bawah halaman tidak mencukupi.
+ const ensureSpace=(height)=>{if(y+height>270){doc.addPage();pageHeader();y=43;}};
+ // Gambar kepala tabel transaksi dengan nama kolom dan latar hijau pucat.
+ const tableHeader=()=>{doc.setFillColor(239,244,237);doc.rect(left,y-4,contentWidth,8,'F');doc.setTextColor(45,65,50);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('Nomor',left+2,y+1);doc.text('Kategori',left+17,y+1);doc.text('Tanggal',left+65,y+1);doc.text('Deskripsi',left+91,y+1);doc.text('Nominal',right-2,y+1,{align:'right'});y+=8;doc.setFont('helvetica','normal')};
+ // Mulai halaman pertama dan tampilkan kepala laporan.
  pageHeader();
+ // Tampilkan bagian ringkasan keuangan.
  heading('RINGKASAN KEUANGAN');
+ // Tampilkan total pemasukan pada sisi kiri dan nilainya rata kanan.
  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Total pemasukan',left,y);doc.text(money(inc),right,y,{align:'right'});y+=5.5;
+ // Tampilkan total pengeluaran pada sisi kiri dan nilainya rata kanan.
  doc.text('Total pengeluaran',left,y);doc.text(money(exp),right,y,{align:'right'});y+=5.5;
+ // Tampilkan sisa uang dengan penekanan huruf tebal.
  doc.setFont('helvetica','bold');doc.text('Sisa uang',left,y);doc.text(money(bal),right,y,{align:'right'});y+=5;line(y);y+=8;
- heading('KESIMPULAN PENGELUARAN PER KATEGORI');
- doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('Kategori',left+2,y);doc.text('Total pengeluaran',right-2,y,{align:'right'});y+=3;line(y);y+=5;doc.setFont('helvetica','normal');
- categoryTotals.forEach(x=>{ensureSpace(7);doc.text(String(x.category),left+2,y);doc.text(money(x.total),right-2,y,{align:'right'});y+=5.5});
- ensureSpace(15);doc.setFont('helvetica','bold');doc.text('Total pengeluaran',left+2,y);doc.text(money(exp),right-2,y,{align:'right'});y+=5;line(y);y+=8;
- heading('RINCIAN TRANSAKSI');
+ // Buat daftar item grafik yang sama dengan kategori aktual dan urutkan dari terbesar.
+ const chartItems=categoryTotals;
+ // Hitung tinggi legenda satu kolom berdasarkan panjang nama setiap kategori.
+ const legendLayout=chartItems.map(item=>{const lines=doc.splitTextToSize(String(item.category),108);return {lines,height:Math.max(7,lines.length*3.5+2)};});
+ const legendHeight=legendLayout.reduce((sum,item)=>sum+item.height,0);
+ // Perkirakan ruang diagram, seluruh legenda, dan analisis sebagai satu blok utuh.
+ const chartBlockHeight=chartItems.length?112+legendHeight+35:31;
+ // Pindahkan seluruh bagian visual ke halaman baru jika tidak muat sebagai satu blok.
+ if(y+chartBlockHeight>270){doc.addPage();pageHeader();y=43;}
+ // Beri judul bagian visualisasi pengeluaran.
+ heading('VISUALISASI PENGELUARAN BERDASARKAN KATEGORI');
+ // Jika belum ada pengeluaran, tampilkan keterangan tanpa menggambar diagram kosong.
+ if(exp<=0||chartItems.length===0){
+  // Atur tipografi pesan kosong dengan warna yang tidak dominan.
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,110,103);
+  // Beri tahu pengguna bahwa belum ada transaksi pengeluaran pada periode ini.
+  doc.text('Belum ada pengeluaran pada bulan ini untuk ditampilkan dalam diagram.',left+2,y+8);
+  // Sisihkan ruang agar bagian berikutnya tidak menempel pada pesan kosong.
+  y+=20;
+ }else{
+  // Posisikan pusat diagram tepat di tengah halaman A4.
+  const centerX=pageW/2;
+  // Letakkan pusat diagram dengan jarak yang nyaman dari judul visualisasi.
+  const centerY=y+27;
+  // Tetapkan radius luar dan radius lubang tengah untuk proporsi donut yang seimbang.
+  const outerRadius=23,innerRadius=13.5;
+  // Ubah koordinat polar menjadi koordinat relatif untuk membentuk segmen cincin.
+  const polar=(radius,angle)=>[Math.cos(angle)*radius,Math.sin(angle)*radius];
+  // Buat jalur segmen cincin dengan titik-titik kecil agar tepi diagram terlihat halus.
+  const ringPath=(start,end)=>{
+   // Tentukan jumlah titik berdasarkan besar sudut segmen.
+   const span=end-start,steps=Math.max(3,Math.ceil(span/(Math.PI/48))),path=[];
+   // Mulai jalur pada tepi luar segmen.
+   let previous=polar(outerRadius,start);path.push(previous);
+   // Gambar busur luar searah jarum jam menggunakan koordinat relatif.
+   for(let step=1;step<=steps;step++){
+    const point=polar(outerRadius,start+span*step/steps);
+    path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;
+   }
+   // Hubungkan busur luar ke tepi dalam pada ujung segmen.
+   let point=polar(innerRadius,end);path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;
+   // Gambar busur dalam kembali menuju sudut awal.
+   for(let step=1;step<=steps;step++){
+    point=polar(innerRadius,end-span*step/steps);
+    path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;
+   }
+   // Tutup jalur agar segmen dapat diisi warna.
+   path.push([-previous[0],-previous[1]]);
+   // Kembalikan jalur segmen kepada fungsi gambar jsPDF.
+   return path;
+  };
+  // Mulai dari arah pukul 12 agar pembagian diagram mudah dibaca.
+  let startAngle=-Math.PI/2;
+  // Gambar setiap segmen sesuai proporsi nominal terhadap total pengeluaran.
+  chartItems.forEach((item,index)=>{
+   // Hitung besar sudut segmen dari nominal kategori dibanding total pengeluaran.
+   const sliceAngle=(Number(item.total)/exp)*Math.PI*2;
+   // Ambil warna kategori dari palet; palet berulang bila kategori sangat banyak.
+   const color=colorForIndex(index);
+   // Atur warna isi dan garis putih tipis sebagai pemisah antarkategori.
+   doc.setFillColor(color[0],color[1],color[2]);doc.setDrawColor(255,255,255);doc.setLineWidth(0.55);
+   // Gambar segmen cincin sebagai vektor agar hasil cetak tetap tajam.
+   doc.lines(ringPath(startAngle,startAngle+sliceAngle),centerX,centerY,[1,1],'FD',true);
+   // Geser sudut awal ke ujung segmen untuk kategori berikutnya.
+   startAngle+=sliceAngle;
+  });
+  // Tutup bagian dalam dengan lingkaran putih agar lubang donut bersih dan proporsional.
+  doc.setFillColor(255,255,255);doc.setDrawColor(255,255,255);doc.circle(centerX,centerY,innerRadius-0.1,'F');
+  // Tampilkan label total di bagian tengah diagram.
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(65,82,70);doc.text('TOTAL',centerX,centerY-1.8,{align:'center'});
+  // Tampilkan total pengeluaran dengan format Rupiah di tengah lubang diagram.
+  doc.setFont('helvetica','bold');doc.setFontSize(8.2);doc.text(money(exp),centerX,centerY+3,{align:'center'});
+  // Letakkan legenda satu kolom tepat di bawah diagram agar urutannya mudah diikuti.
+  const legendStartY=centerY+outerRadius+9;
+  // Tampilkan judul legenda sebelum daftar kategori.
+  doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(45,65,50);doc.text('RINCIAN KATEGORI',left,legendStartY);
+  // Mulai baris pertama; setiap kategori memakai satu baris atau lebih jika namanya panjang.
+  let legendY=legendStartY+7;
+  chartItems.forEach((item,index)=>{
+   // Ambil tinggi baris yang sudah dihitung agar nama kategori panjang tidak bertumpuk.
+   const layout=legendLayout[index],itemY=legendY;
+   // Ambil warna yang sama persis dengan warna segmen diagram.
+   const color=colorForIndex(index);
+   // Hitung persentase kategori terhadap total pengeluaran aktual.
+   const percentage=(Number(item.total)/exp)*100;
+   // Gambar indikator warna pastel di sisi kiri nama kategori.
+   doc.setFillColor(color[0],color[1],color[2]);doc.circle(left+1.5,itemY-1.1,1.35,'F');
+   // Tampilkan nama kategori lengkap; nama panjang otomatis turun ke baris berikutnya.
+   doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(55,65,58);doc.text(layout.lines,left+5,itemY);
+   // Tampilkan nominal Rupiah dan persentase pada sisi kanan setiap baris kategori.
+   const legendValue=money(item.total)+' · '+percentage.toFixed(1).replace('.',',')+'%';
+   doc.setFont('helvetica','bold');doc.setFontSize(7);doc.text(legendValue,right-2,itemY,{align:'right'});
+   // Beri jarak konsisten sebelum kategori selanjutnya.
+   legendY+=layout.height;
+  });
+  // Geser posisi isi tepat setelah seluruh legenda selesai ditampilkan.
+  y=legendY+2;
+  // Buat garis pemisah antara visualisasi dan analisis otomatis.
+  line(y);y+=7;
+ }
+ // Siapkan dua paragraf analisis yang dihitung dari kategori pengeluaran aktual.
+ let analysisParagraphs=['Belum ada data pengeluaran yang dapat dianalisis pada periode ini.'];
+ // Buat kesimpulan jika setidaknya satu kategori memiliki pengeluaran positif.
+ if(chartItems.length>0&&exp>0){
+  // Ambil kategori pertama dan terakhir dari daftar yang sudah diurutkan terbesar ke terkecil.
+  const highest=chartItems[0],lowest=chartItems[chartItems.length-1];
+  // Hitung persentase kontribusi masing-masing kategori terhadap total pengeluaran.
+  const highestPercent=(highest.total/exp*100).toFixed(1).replace('.',','),lowestPercent=(lowest.total/exp*100).toFixed(1).replace('.',',');
+  // Paragraf pertama khusus menjelaskan kategori dengan pengeluaran terbesar.
+  const firstSentence=`Kategori ${highest.category} merupakan pengeluaran terbesar dengan kontribusi ${highestPercent}% atau ${money(highest.total)} dari total pengeluaran.`;
+  // Paragraf kedua menjelaskan kategori terkecil; bila hanya satu kategori, beri keterangan yang sesuai.
+  const secondSentence=highest.category===lowest.category?'Kategori tersebut juga menjadi satu-satunya kategori pengeluaran pada periode ini.':`Sementara itu, kategori ${lowest.category} merupakan pengeluaran terkecil dengan kontribusi ${lowestPercent}% atau ${money(lowest.total)}.`;
+  // Simpan sebagai dua paragraf terpisah agar kalimat kedua selalu dimulai pada baris baru.
+  analysisParagraphs=[firstSentence,secondSentence];
+ }
+ // Siapkan setiap paragraf untuk perataan kanan-kiri dan hitung kebutuhan ruang sebelum mencetak.
+ doc.setFont('helvetica','normal');doc.setFontSize(8.3);
+ const paragraphLayouts=analysisParagraphs.map(paragraph=>({lines:doc.splitTextToSize(paragraph,contentWidth-4)}));
+ const analysisHeight=13+paragraphLayouts.reduce((sum,item)=>sum+item.lines.length*4.1+2,0);
+ // Pastikan judul dan kedua paragraf analisis tidak terpisah oleh pergantian halaman.
+ ensureSpace(analysisHeight);
+ // Tampilkan judul bagian analisis pengeluaran.
+ doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(40,55,45);doc.text('ANALISIS PENGELUARAN',left,y);y+=6;
+ // Cetak setiap paragraf dengan perataan kanan-kiri; baris terakhir tetap rata kiri agar alami.
+ doc.setFont('helvetica','normal');doc.setFontSize(8.3);doc.setTextColor(65,75,68);
+ paragraphLayouts.forEach(paragraph=>{
+  paragraph.lines.forEach((textLine,index)=>{
+   // Baris selain baris terakhir diratakan kanan-kiri untuk tepi paragraf yang rapi.
+   const isLast=index===paragraph.lines.length-1;
+   doc.text(textLine,left+1,y,isLast?{}:{align:'justify',maxWidth:contentWidth-4});
+   y+=4.1;
+  });
+  // Sisipkan jarak antarparagraf sehingga kalimat kedua terlihat sebagai baris/bagian baru.
+  y+=2;
+ });
+ y+=5;
+ // Tampilkan tabel rekap kategori yang sama dengan data grafik dan legenda.
+ ensureSpace(17+(categoryTotals.length*6));
+ // Beri judul kecil pada tabel rekap kategori.
+ doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(45,65,50);doc.text('REKAP PENGELUARAN PER KATEGORI',left,y);y+=6;
+ // Buat kepala tabel dua kolom dengan latar warna lembut.
+ doc.setFillColor(239,244,237);doc.rect(left,y-4,contentWidth,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('Kategori',left+2,y+1);doc.text('Total pengeluaran',right-2,y+1,{align:'right'});y+=8;
+ // Cetak hanya kategori yang memiliki transaksi, sesuai urutan nominal terbesar ke terkecil.
+ categoryTotals.forEach(item=>{
+  // Pastikan setiap baris memiliki ruang sebelum ditulis.
+  ensureSpace(7);
+  // Cetak nama kategori dan total nominal pada posisi masing-masing.
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(50,58,52);doc.text(doc.splitTextToSize(String(item.category),120)[0],left+2,y);doc.text(money(item.total),right-2,y,{align:'right'});
+  // Beri garis tipis di bawah setiap baris kategori.
+  y+=5.5;line(y-1);y+=1.5;
+ });
+ // Tampilkan total pengeluaran keseluruhan setelah tabel kategori.
+ ensureSpace(12);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('TOTAL PENGELUARAN',left+2,y);doc.text(money(exp),right-2,y,{align:'right'});y+=7;line(y);y+=8;
+ // Mulai bagian rincian transaksi yang sudah ada pada versi sebelumnya.
+ ensureSpace(12);heading('RINCIAN TRANSAKSI');
+ // Tampilkan pesan jika tidak ada transaksi pada periode yang dipilih.
  if(!rows.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Tidak ada transaksi pada periode ini.',left,y);y+=8;}
  else{
+  // Gambar kepala tabel sebelum mencetak daftar transaksi.
   tableHeader();
-  rows.forEach((x,i)=>{
-   const cat=doc.splitTextToSize(String(x.category||''),43),date=String(x.date||''),desc=doc.splitTextToSize(String(x.description||''),73);
-   const rowH=Math.max(7,Math.max(cat.length,desc.length)*4.1+2);
-   ensureSpace(rowH+2);
+  // Cetak seluruh transaksi satu per satu tanpa mengubah urutan data laporan.
+  rows.forEach((item,index)=>{
+   // Bungkus teks kategori dan deskripsi agar isi tabel tidak saling bertumpuk.
+   const categoryLines=doc.splitTextToSize(String(item.category||''),43),date=String(item.date||''),descriptionLines=doc.splitTextToSize(String(item.description||''),73);
+   // Hitung tinggi baris berdasarkan teks terpanjang pada baris tersebut.
+   const rowHeight=Math.max(7,Math.max(categoryLines.length,descriptionLines.length)*4.1+2);
+   // Tambahkan halaman baru jika baris tidak muat di halaman saat ini.
+   ensureSpace(rowHeight+2);
+   // Cetak judul lanjutan dan kepala tabel ketika transaksi berpindah halaman.
    if(y===43){heading('RINCIAN TRANSAKSI (LANJUTAN)');tableHeader();}
-   doc.setFontSize(8);doc.setTextColor(50,58,52);doc.text(String(i+1),left+2,y);doc.text(cat,left+17,y);doc.text(date,left+65,y);doc.text(desc,left+91,y);doc.text(money(x.amount),right-2,y,{align:'right'});
-   y+=rowH;line(y-1);y+=2;
+   // Tulis nomor, kategori, tanggal, deskripsi, dan nominal transaksi.
+   doc.setFontSize(8);doc.setTextColor(50,58,52);doc.text(String(index+1),left+2,y);doc.text(categoryLines,left+17,y);doc.text(date,left+65,y);doc.text(descriptionLines,left+91,y);doc.text(money(item.amount),right-2,y,{align:'right'});
+   // Geser posisi tulis ke bawah sesuai tinggi baris dan gambar garis pemisah.
+   y+=rowHeight;line(y-1);y+=2;
   });
  }
+ // Siapkan teks penutup PDF yang sudah digunakan aplikasi Cukupin sebelumnya.
  const footerLines=[
+  // Tampilkan slogan aplikasi sebagai kalimat penutup utama.
   'CUKUPIN — Kelola hari ini, siapkan masa depan.',
+  // Berikan pengingat singkat mengenai kebiasaan mengelola uang.
   'Kelola keuangan dengan bijak: dahulukan kebutuhan, sisihkan tabungan, dan catat setiap pemasukan serta pengeluaran.',
+  // Berikan kalimat penutup yang positif bagi pengguna.
   'Semoga setiap ikhtiar membawa keberkahan, kebutuhan tercukupi, dan rencana keuangan ke depan berjalan lebih baik.',
+  // Cantumkan kredit pembuat produk.
   'with love, jualinjualan'
  ];
- const footerText=footerLines.map((t,i)=>({text:t,lines:doc.splitTextToSize(t,right-left)}));
- const footerHeight=footerText.reduce((sum,x,i)=>sum+x.lines.length*(i===0?4.5:4)+ (i===3?0:2),0)+5;
+ // Bungkus setiap teks penutup agar sesuai dengan lebar halaman PDF.
+ const footerText=footerLines.map((text,index)=>({text,lines:doc.splitTextToSize(text,contentWidth)}));
+ // Hitung kebutuhan tinggi area footer berdasarkan jumlah baris setiap kalimat.
+ const footerHeight=footerText.reduce((sum,item,index)=>sum+item.lines.length*(index===0?4.5:4)+(index===3?0:2),0)+5;
+ // Pindahkan footer ke halaman baru jika ruang bawah halaman tidak cukup.
  if(y+footerHeight>274){doc.addPage();pageHeader();y=43;}
+ // Gambar garis pemisah sebelum footer.
  y+=4;line(y);y+=7;
- footerText.forEach((item,i)=>{doc.setFont('helvetica',i===0||i===3?'bold':'normal');doc.setFontSize(i===0?9:i===3?8.5:7.5);doc.setTextColor(i===3?75:75, i===3?95:85, i===3?78:78);doc.text(item.lines,left,y);y+=item.lines.length*(i===0?4.5:4)+(i===3?0:2)});
+ // Tampilkan seluruh kalimat footer dengan ukuran dan ketebalan huruf yang sesuai.
+ footerText.forEach((item,index)=>{doc.setFont('helvetica',index===0||index===3?'bold':'normal');doc.setFontSize(index===0?9:index===3?8.5:7.5);doc.setTextColor(75,index===3?95:85,78);doc.text(item.lines,left,y);y+=item.lines.length*(index===0?4.5:4)+(index===3?0:2)});
+ // Simpan PDF menggunakan nama file yang memuat periode laporan.
  doc.save('Cukupin-Laporan-'+m+'.pdf');
 }
 async function enterApp(user){currentUser=user;showApp();try{await loadAllData();status('Login berhasil. Data tersinkron.')}catch(err){console.error(err);currentUser=null;showLogin();status('Tidak dapat memuat data: '+err.message,true)}}
