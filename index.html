@@ -773,8 +773,10 @@ function exportPDF(){
  const m=reportMonth(),rows=monthRows(m),monthName=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
  // Pisahkan transaksi pemasukan dan pengeluaran sesuai penanda jenis transaksi.
  const incomeRows=rows.filter(x=>x.kind==='Pemasukan'),expenseRows=rows.filter(x=>x.kind==='Pengeluaran');
- // Hitung total pemasukan, pengeluaran, dan saldo berdasarkan transaksi aktual.
- const inc=incomeRows.reduce((sum,item)=>sum+Number(item.amount),0),exp=expenseRows.reduce((sum,item)=>sum+Number(item.amount),0),bal=openingBalanceForMonth(m)+inc-exp;
+ // Ambil saldo akhir periode sebelumnya sebagai saldo awal bulan laporan.
+ const openingBalance=openingBalanceForMonth(m);
+ // Hitung total pemasukan dan pengeluaran bulan berjalan; saldo awal tidak dihitung sebagai pemasukan.
+ const inc=incomeRows.reduce((sum,item)=>sum+Number(item.amount),0),exp=expenseRows.reduce((sum,item)=>sum+Number(item.amount),0),bal=openingBalance+inc-exp;
  // Ambil kategori pengeluaran aktual; kategori nonaktif tetap tampil jika memiliki transaksi historis.
  const categoryTotals=aggregateExpenseCategories(expenseRows);
  // Tetapkan batas halaman A4 dan margin kiri-kanan dokumen.
@@ -828,16 +830,29 @@ function exportPDF(){
  heading('REKAPITULASI PEMASUKAN DAN PENGELUARAN');
  // Gabungkan nama kategori pemasukan dan pengeluaran tanpa membuat nama ganda.
  const categoryNames=[...new Set([...incomeCategoryTotals.map(item=>item.category),...categoryTotals.map(item=>item.category)])];
- // Siapkan ruang untuk judul kolom dan seluruh baris kategori.
- ensureSpace(24+categoryNames.length*7);
+ // Siapkan ruang untuk judul kolom, baris saldo awal, dan seluruh baris kategori.
+ ensureSpace(24+(categoryNames.length+1)*7);
  // Beri latar lembut pada baris judul tabel.
  doc.setFillColor(239,244,237);doc.rect(left,y-4,contentWidth,8,'F');
  // Atur jenis huruf, ukuran, dan warna teks judul kolom.
  doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(45,65,50);
  // Tampilkan nomor, kategori, pemasukan, pengeluaran, dan saldo.
  doc.text('No.',left+2,y+1);doc.text('Kategori',left+14,y+1);doc.text('Pemasukan',left+108,y+1,{align:'right'});doc.text('Pengeluaran',right-27,y+1,{align:'right'});doc.text('Saldo',right-2,y+1,{align:'right'});y+=8;
- // Mulai saldo berjalan dari nol sebelum kategori pertama dihitung.
- let runningBalance=openingBalanceForMonth(m);
+ // Mulai saldo berjalan dari saldo awal periode, termasuk jika nilainya negatif.
+ let runningBalance=openingBalance;
+ // Pastikan baris saldo awal tidak terpisah dari tabel saat halaman hampir penuh.
+ ensureSpace(8);
+ // Tampilkan baris saldo awal sebelum kategori pemasukan pertama.
+ doc.setFont('helvetica','bold');doc.setFontSize(7.5);
+ // Gunakan warna merah untuk saldo awal minus dan hijau untuk saldo awal nol atau positif.
+ doc.setTextColor(openingBalance<0?161:45,openingBalance<0?63:76,openingBalance<0?66:58);
+ // Beri penanda baris agar pembaca memahami bahwa ini adalah saldo bawaan dari bulan sebelumnya.
+ doc.text('—',left+2,y);
+ doc.text(openingBalance<0?'Saldo Awal (Minus)':'Saldo Awal',left+14,y);
+ // Saldo awal hanya ditampilkan pada kolom saldo, bukan sebagai pemasukan atau pengeluaran.
+ doc.text(money(openingBalance),right-2,y,{align:'right'});
+ // Turunkan posisi baris dan pisahkan secara visual dari transaksi kategori.
+ y+=5.5;line(y-1);y+=1.5;
  // Proses setiap kategori secara berurutan agar saldo pada tiap baris terus diperbarui.
  categoryNames.forEach((category,index)=>{
   // Pastikan baris kategori memiliki ruang yang cukup pada halaman PDF.
