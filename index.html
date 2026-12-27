@@ -300,6 +300,9 @@ body{background-image:linear-gradient(125deg,#f6f8ee 0%,#edf5ef 34%,#f8f0e8 70%,
 .home-donut.is-visible{--donut-reveal:360deg}
 @media(prefers-reduced-motion:reduce){.home-donut{transition:none}.home-donut{--donut-reveal:360deg}}
 
+
+.finance-alert{border:1px solid #d97878;background:#fff0ef;color:#873b3d;border-radius:14px;padding:14px 16px;margin:0 0 18px;font-size:13px;line-height:1.55}.finance-alert.warning{border-color:#d7ad50;background:#fff8e6;color:#795b1e}.finance-alert.safe{border-color:#a8c6ad;background:#eff7ef;color:#315b3d}.finance-alert strong{display:block;font-size:15px;margin-bottom:4px}.income-category-editor{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfaf5}.income-category-editor select{width:100%;margin-top:7px}.opening-balance-note{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+
 </style>
 </head>
 <body>
@@ -359,9 +362,11 @@ body{background-image:linear-gradient(125deg,#f6f8ee 0%,#edf5ef 34%,#f8f0e8 70%,
   <div class="summary-grid">
    <div class="summary-card"><div class="label">Total pemasukan</div><div class="value positive" id="home-income">Rp0</div></div>
    <div class="summary-card"><div class="label">Total pengeluaran</div><div class="value negative" id="home-expense">Rp0</div></div>
-   <div class="summary-card"><div class="label">Sisa uang</div><div class="value" id="home-balance">Rp0</div></div>
+   <div class="summary-card"><div class="label">Sisa uang</div><div class="value" id="home-balance">Rp0</div><small class="opening-balance-note">Saldo awal + pemasukan</small></div>
   </div>
+  <section class="section"><div class="section-head"><h2>Pemasukan berdasarkan kategori</h2></div><div id="income-category-summary" class="home-chart-wrap" aria-live="polite"></div></section>
   <section class="section"><div class="section-head"><h2>Pengeluaran berdasarkan kategori</h2></div><div id="category-summary" class="home-chart-wrap" aria-live="polite"></div></section>
+  <div id="home-finance-alert" class="finance-alert hidden" role="status" aria-live="polite"></div>
   <section class="section"><div class="section-head"><h2>Aktivitas bulan ini</h2></div><div id="home-activity" class="transactions"></div></section>
  </section>
  <section id="income-page" class="page-panel">
@@ -373,8 +378,6 @@ body{background-image:linear-gradient(125deg,#f6f8ee 0%,#edf5ef 34%,#f8f0e8 70%,
  <section id="report-page" class="page-panel">
   <section class="section"><div class="section-head"><h2>Laporan Keuangan Bulanan</h2><button class="btn" id="export-pdf-btn" type="button"><span aria-hidden="true">↓</span> Export PDF</button></div>
    <div class="report-filters"><label class="field">Bulan<select id="report-month"></select></label><label class="field">Tahun<select id="report-year"></select></label></div>
-   <div class="summary-grid"><div class="summary-card"><div class="label">Total pemasukan</div><div class="value positive" id="report-income">Rp0</div></div><div class="summary-card"><div class="label">Total pengeluaran</div><div class="value negative" id="report-expense">Rp0</div></div><div class="summary-card"><div class="label">Sisa uang</div><div class="value" id="report-balance">Rp0</div></div></div>
-   <h3>Kesimpulan pengeluaran per kategori</h3><p class="section-note">Rincian total pengeluaran berdasarkan kategori pada bulan yang dipilih.</p><div id="report-category-summary" class="report-table-wrap"></div>
    <h3>Rincian transaksi</h3><p class="section-note">Urutan berdasarkan tanggal transaksi. Pemasukan ditampilkan sebagai kategori tersendiri.</p><div id="report-detail" class="report-table-wrap"></div>
   </section>
  </section>
@@ -414,7 +417,7 @@ body{background-image:linear-gradient(125deg,#f6f8ee 0%,#edf5ef 34%,#f8f0e8 70%,
 </div>
  <div id="category-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-title"><div class="modal-card"><div class="modal-head"><h2 id="category-modal-title">Kelola Kategori Pengeluaran</h2><button class="btn secondary" type="button" id="close-category-modal">Tutup</button></div><form id="category-form"><label class="field">Nama kategori baru<input id="category-name" type="text" maxlength="40" placeholder="Contoh: Transportasi" required></label><div class="modal-actions"><button class="btn" id="save-category-btn" type="submit">+ Tambah Kategori</button></div></form><div class="category-manager-list"><h3>Kategori tersimpan</h3><div id="managed-category-list" class="category-chips"></div></div></div></div>
  <div id="income-category-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="income-category-modal-title"><div class="modal-card"><div class="modal-head"><h2 id="income-category-modal-title">Kelola Kategori Pemasukan</h2><button class="btn secondary" type="button" id="close-income-category-modal">Tutup</button></div><form id="income-category-form"><label class="field">Nama kategori baru<input id="income-category-name" type="text" maxlength="40" placeholder="Contoh: Gaji" required></label><div class="modal-actions"><button class="btn" id="save-income-category-btn" type="submit">+ Tambah Kategori</button></div></form><div class="category-manager-list"><h3>Kategori tersimpan</h3><div id="managed-income-category-list" class="category-chips"></div></div></div></div>
-<div id="category-edit-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="category-edit-title"><div class="modal-card"><div class="modal-head"><h2 id="category-edit-title">Edit Kategori</h2><button class="btn secondary" type="button" id="close-category-edit">Tutup</button></div><form id="category-edit-form"><label class="field">Nama kategori<input id="edit-category-name" maxlength="40" required></label><div class="field"><span>Status kategori</span><div class="status-options"><label class="status-option"><input type="radio" name="edit-category-status" value="true" checked> Aktif</label><label class="status-option"><input type="radio" name="edit-category-status" value="false"> Nonaktif</label></div></div><div class="modal-actions"><button class="btn" type="submit">Simpan Perubahan</button></div></form></div></div>
+<div id="category-edit-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="category-edit-title"><div class="modal-card"><div class="modal-head"><h2 id="category-edit-title">Edit Kategori</h2><button class="btn secondary" type="button" id="close-category-edit">Tutup</button></div><form id="category-edit-form"><label class="field">Nama kategori<input id="edit-category-name" maxlength="40" required></label><div class="field"><span>Status kategori</span><div class="status-options"><label class="status-option"><input type="radio" name="edit-category-status" value="true" checked> Aktif</label><label class="status-option"><input type="radio" name="edit-category-status" value="false"> Nonaktif</label></div></div><div id="expense-funding-editor" class="income-category-editor"><label class="field">Sumber dana khusus (opsional)<select id="edit-category-funding"><option value="">Semua sumber dana / tidak dibatasi</option></select></label><small class="section-note">Jika dipilih, kategori pengeluaran ini hanya dapat menggunakan dana dari kategori pemasukan tersebut.</small></div><div class="modal-actions"><button class="btn" type="submit">Simpan Perubahan</button></div></form></div></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <script>
 (() => {
@@ -422,7 +425,7 @@ body{background-image:linear-gradient(125deg,#f6f8ee 0%,#edf5ef 34%,#f8f0e8 70%,
 const SUPABASE_URL='https://cychzjimtlmqhxdukjeg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_vDpsLz6gAZTc9nmLZg0BiA_I-rbASmP';
 const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let categories=[],expenseCategoryRows=[],incomeCategoryRows=[],incomeCategories=[];
+let categories=[],expenseCategoryRows=[],incomeCategoryRows=[],incomeCategories=[],monthlyBalanceRows=[];
 const $=id=>document.getElementById(id);
 let currentUser=null,transactions=[],incomes=[],editingId=null,editingIncomeId=null,editingCategoryInfo=null,recoveryMode=false,toastTimer=null;
 const PAGE_SIZE=10;let incomePage=1,expensePage=1,reportPage=1;
@@ -463,7 +466,7 @@ function makeCategorySlug(value){return String(value||'').normalize('NFD').repla
 async function createCategory(table,inputId,buttonId,rows){const name=$(inputId).value.trim().replace(/\s+/g,' ');if(!name)throw new Error('Nama kategori wajib diisi.');if(rows.some(x=>x.name.toLocaleLowerCase('id-ID')===name.toLocaleLowerCase('id-ID')))throw new Error('Kategori tersebut sudah tersedia.');const {data:slugs,error:slugError}=await supabaseClient.from(table).select('slug').eq('user_id',currentUser.id);if(slugError)throw slugError;const used=new Set((slugs||[]).map(x=>String(x.slug||'')));const base=makeCategorySlug(name);let slug=base,n=2;while(used.has(slug)){slug=base+'-'+n++;}const {error}=await supabaseClient.from(table).insert({user_id:currentUser.id,name,slug,is_active:true});if(error)throw error;await loadAllData();$(inputId).value='';toast('Kategori berhasil ditambahkan dan berstatus Aktif.')}
 async function saveCategory(e){e.preventDefault();const b=$('save-category-btn');b.disabled=true;try{await createCategory('categories','category-name','save-category-btn',expenseCategoryRows)}catch(err){toast('Gagal menambahkan kategori: '+err.message,true)}finally{b.disabled=false}}
 async function saveIncomeCategory(e){e.preventDefault();const b=$('save-income-category-btn');b.disabled=true;try{await createCategory('income_categories','income-category-name','save-income-category-btn',incomeCategoryRows)}catch(err){toast('Gagal menambahkan kategori: '+err.message,true)}finally{b.disabled=false}}
-function editCategory(table,id,rows,label){const item=rows.find(x=>String(x.id)===String(id));if(!item)return;editingCategoryInfo={table,id,rows,label};$('category-edit-title').textContent='Edit '+label;$('edit-category-name').value=item.name;document.querySelector(`input[name=\"edit-category-status\"][value=\"${isCategoryActive(item)?'true':'false'}\"]`).checked=true;$('category-edit-modal').classList.add('open')}
+function editCategory(table,id,rows,label){const item=rows.find(x=>String(x.id)===String(id));if(!item)return;editingCategoryInfo={table,id,rows,label};$('category-edit-title').textContent='Edit '+label;$('edit-category-name').value=item.name;document.querySelector(`input[name=\"edit-category-status\"][value=\"${isCategoryActive(item)?'true':'false'}\"]`).checked=true;const funding=$('edit-category-funding');funding.innerHTML='<option value=\"\">Semua sumber dana / tidak dibatasi</option>'+incomeCategoryRows.map(x=>`<option value=\"${escapeHTML(x.id)}\">${escapeHTML(x.name)}${!isCategoryActive(x)?' (Nonaktif)':''}</option>`).join('');funding.value=table==='categories'?(item.funding_income_category_id||''):'';$('expense-funding-editor').classList.toggle('hidden',table!=='categories');$('category-edit-modal').classList.add('open')}
 async function saveEditedCategory(e){
  e.preventDefault();
  if(!editingCategoryInfo)return;
@@ -479,7 +482,7 @@ async function saveEditedCategory(e){
  try{
   // Simpan perubahan pada tabel yang sesuai, baik kategori pemasukan maupun pengeluaran.
   const {data,error}=await supabaseClient.from(table)
-   .update({name:clean,slug:makeCategorySlug(clean),is_active:active})
+   .update(table==='categories'?{name:clean,slug:makeCategorySlug(clean),is_active:active,funding_income_category_id:$('edit-category-funding').value||null}:{name:clean,slug:makeCategorySlug(clean),is_active:active})
    .eq('id',id).eq('user_id',currentUser.id)
    .select('id,name,is_active').maybeSingle();
   if(error)throw error;
@@ -494,10 +497,105 @@ async function saveEditedCategory(e){
   saveButton.disabled=false;
  }
 }
-async function loadAllData(){if(!currentUser)throw new Error('Akun belum login.');const [tx,inc,cat,icat]=await Promise.all([supabaseClient.from('transactions').select('id,user_id,date,category,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),supabaseClient.from('incomes').select('id,user_id,date,category_id,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),supabaseClient.from('categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true}),supabaseClient.from('income_categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true})]);if(tx.error)throw tx.error;if(inc.error)throw inc.error;if(cat.error)throw cat.error;if(icat.error)throw icat.error;transactions=tx.data||[];incomes=inc.data||[];expenseCategoryRows=cat.data||[];incomeCategoryRows=icat.data||[];renderCategoryControls();renderAll()}
+async function loadAllData(){
+ if(!currentUser)throw new Error('Akun belum login.');
+ const [tx,inc,cat,icat,balances]=await Promise.all([
+  supabaseClient.from('transactions').select('id,user_id,date,category,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),
+  supabaseClient.from('incomes').select('id,user_id,date,category_id,description,amount,created_at').eq('user_id',currentUser.id).order('date',{ascending:false}).order('created_at',{ascending:false}),
+  supabaseClient.from('categories').select('id,user_id,name,slug,is_active,created_at,funding_income_category_id').eq('user_id',currentUser.id).order('name',{ascending:true}),
+  supabaseClient.from('income_categories').select('id,user_id,name,slug,is_active,created_at').eq('user_id',currentUser.id).order('name',{ascending:true}),
+  supabaseClient.from('monthly_balances').select('id,user_id,month,opening_balance,previous_month,created_at,updated_at').eq('user_id',currentUser.id)
+ ]);
+ if(tx.error)throw tx.error;if(inc.error)throw inc.error;if(cat.error)throw cat.error;if(icat.error)throw icat.error;if(balances.error)throw balances.error;
+ transactions=tx.data||[];incomes=inc.data||[];expenseCategoryRows=cat.data||[];incomeCategoryRows=icat.data||[];monthlyBalanceRows=balances.data||[];
+ renderCategoryControls();await ensureMonthlyBalance(selectedHomeMonth());renderAll();
+}
 function monthRows(month){return [...incomes.filter(x=>String(x.date).slice(0,7)===month).map(x=>({...x,kind:'Pemasukan',category:incomeCategoryRows.find(c=>String(c.id)===String(x.category_id))?.name||'Pemasukan'})),...transactions.filter(x=>String(x.date).slice(0,7)===month).map(x=>({...x,kind:'Pengeluaran'}))].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.created_at||'').localeCompare(String(b.created_at||'')))}
+function monthStart(month){return month+'-01'}
+function openingBalanceForMonth(month){const cutoff=monthStart(month);const inc=incomes.filter(x=>String(x.date)<cutoff).reduce((a,x)=>a+Number(x.amount||0),0);const exp=transactions.filter(x=>String(x.date)<cutoff).reduce((a,x)=>a+Number(x.amount||0),0);return inc-exp}
+async function ensureMonthlyBalance(month){
+ if(!currentUser||!month)return 0;
+ // Saldo awal dihitung dari seluruh transaksi sebelum bulan yang dipilih.
+ // Saldo negatif dibawa sebagai saldo awal negatif, bukan dibuat sebagai pengeluaran baru.
+ const opening=openingBalanceForMonth(month);
+ const existing=monthlyBalanceRows.find(x=>x.month===month);
+ if(existing&&Number(existing.opening_balance||0)===opening)return opening;
+ const {data,error}=await supabaseClient.from('monthly_balances')
+  .upsert({user_id:currentUser.id,month,opening_balance:opening,previous_month:previousMonth(month),updated_at:new Date().toISOString()},{onConflict:'user_id,month'})
+  .select('id,user_id,month,opening_balance,previous_month,created_at,updated_at').single();
+ if(error)throw error;
+ monthlyBalanceRows=monthlyBalanceRows.filter(x=>x.month!==month);monthlyBalanceRows.push(data);
+ return Number(data.opening_balance||0);
+}
+function previousMonth(month){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+function openingBalanceForDisplay(month){const calculated=openingBalanceForMonth(month);const row=monthlyBalanceRows.find(x=>x.month===month);return row&&Number(row.opening_balance||0)===calculated?Number(row.opening_balance||0):calculated}
+function aggregateIncomeCategories(rows){const totals=new Map();rows.forEach(row=>{const category=String(incomeCategoryRows.find(c=>String(c.id)===String(row.category_id))?.name||'Tanpa kategori');totals.set(category,(totals.get(category)||0)+Number(row.amount||0))});return [...totals.entries()].map(([category,total])=>({category,total})).filter(x=>x.total>0).sort((a,b)=>b.total-a.total)}
+function renderFinanceAlert(incomeTotal,expenseTotal,opening){const balance=opening+incomeTotal-expenseTotal,available=opening+incomeTotal,el=$('home-finance-alert');if(!el)return;if(available===0&&expenseTotal===0){el.classList.add('hidden');return}el.classList.remove('hidden');const ratio=available>0?balance/available:0;if(balance<0){el.className='finance-alert';el.innerHTML=`<strong>Saldo Keuangan Minus</strong>Pengeluaran dan saldo awal bulan ini menghasilkan kekurangan ${money(Math.abs(balance))}. Periksa kembali pengeluaran dan kewajiban bulan sebelumnya.`}else if(available>0&&ratio<.10){el.className='finance-alert';el.innerHTML=`<strong>Uangmu Mulai Menipis</strong>Sisa uang tersedia ${money(balance)}. Kamu telah menggunakan lebih dari 90% total uang tersedia bulan ini.`}else if(available>0&&ratio<.30){el.className='finance-alert warning';el.innerHTML=`<strong>Keuangan Perlu Diwaspadai</strong>Sisa uang tersedia ${money(balance)}. Pertimbangkan kembali pengeluaran berikutnya.`}else{el.className='finance-alert safe';el.innerHTML=`<strong>Kondisi Keuangan Relatif Aman</strong>Sisa uang tersedia ${money(balance)}.`}}
+function availableFundForIncomeCategory(incomeCategoryId,excludedExpenseId=null,expenseDate=localDate()){
+ const month=String(expenseDate).slice(0,7),start=monthStart(month);
+ const restrictedNames=new Set(expenseCategoryRows.filter(c=>String(c.funding_income_category_id||'')===String(incomeCategoryId)).map(c=>String(c.name)));
+ // Susun seluruh transaksi bulan berjalan secara kronologis. Saldo global yang
+ // minus (baik dari saldo awal maupun pengeluaran bulan berjalan) harus tertutup
+ // dahulu oleh pemasukan berikutnya sebelum pemasukan itu menjadi dana kategori.
+ const events=[
+  ...incomes.filter(i=>String(i.date)>=start&&String(i.date)<=String(expenseDate)).map(i=>({kind:'income',date:String(i.date),created_at:String(i.created_at||''),amount:Number(i.amount||0),category_id:String(i.category_id)})),
+  ...transactions.filter(t=>String(t.date)>=start&&String(t.date)<=String(expenseDate)&&String(t.id)!==String(excludedExpenseId||'')).map(t=>({kind:'expense',date:String(t.date),created_at:String(t.created_at||''),amount:Number(t.amount||0),category:String(t.category)}))
+ ].sort((a,b)=>a.date.localeCompare(b.date)||a.created_at.localeCompare(b.created_at)||(a.kind==='expense'?-1:1));
+ let runningBalance=openingBalanceForMonth(month);
+ let sourceAvailable=0;
+ let sourceIncomeHasArrived=false;
+ for(const event of events){
+  if(event.kind==='income'){
+   const usedToCoverDeficit=Math.min(Math.max(0,-runningBalance),event.amount);
+   runningBalance+=event.amount;
+   const amountAvailable=event.amount-usedToCoverDeficit;
+   if(event.category_id===String(incomeCategoryId)){sourceIncomeHasArrived=true;sourceAvailable+=amountAvailable}
+  }else{
+   runningBalance-=event.amount;
+   // Pengeluaran kategori ini sebelum pemasukan sumber pertama diterima
+   // adalah transaksi lama dan tidak dibebankan secara retroaktif ke sumber dana.
+   if(sourceIncomeHasArrived&&restrictedNames.has(event.category))sourceAvailable-=event.amount;
+  }
+ }
+ console.log('=== CEK DANA PRODIG ===');
+console.log('ID kategori sumber:', incomeCategoryId);
+console.log('Saldo awal bulan:', openingBalanceForMonth(month));
+console.log('Tanggal pengeluaran:', expenseDate);
+console.log('Daftar pemasukan:', incomes.map(i => ({
+  tanggal: i.date,
+  kategori_id: i.category_id,
+  nominal: i.amount
+})));
+console.log('Daftar event:', events);
+console.log('Dana tersedia hasil hitung:', sourceAvailable);
+console.log('=== PEMERIKSAAN LANJUTAN PRODIG ===');
 
-// Menghasilkan warna pastel berdasarkan urutan kategori; rumusnya sama dengan palet Donut Chart PDF.
+console.log('Kategori yang dibatasi:', [...restrictedNames]);
+
+console.table(incomes.map(i => ({
+  tanggal: i.date,
+  category_id: i.category_id,
+  nominal: i.amount
+})));
+
+console.table(events
+  .filter(e => e.kind === 'expense' && restrictedNames.has(e.category))
+  .map(e => ({
+    tanggal: e.date,
+    kategori: e.category,
+    nominal: e.amount
+  }))
+);
+
+console.log('Total pengeluaran yang dianggap memakai PRODIG:',
+  events
+    .filter(e => e.kind === 'expense' && restrictedNames.has(e.category))
+    .reduce((total, e) => total + e.amount, 0)
+);
+
+console.log('Saldo awal aktual:', openingBalanceForMonth(month));
+ return sourceAvailable;
+}
 function pastelCategoryColor(index){
  // Sudut rona memakai golden angle agar warna kategori berdekatan tetap mudah dibedakan.
  const hue=(index*137.508+8)%360;
@@ -520,24 +618,13 @@ function renderExportReminder(){
 function markCurrentMonthExported(){const key=exportReminderStorageKey();if(key)localStorage.setItem(key,'1');renderExportReminder()}
 // Atur ulang animasi donut; dapat dipanggil saat scroll, klik di Beranda, atau kembali ke Beranda.
 function observeHomeDonutAnimation(){
- const donutElement=$('category-summary')?.querySelector('.home-donut');
- if(!donutElement)return;
- donutElement.classList.remove('is-visible');
- // Paksa browser menerapkan kondisi awal sebelum kelas animasi ditambahkan kembali.
- void donutElement.offsetWidth;
- if('IntersectionObserver' in window){
-  const donutObserver=new IntersectionObserver(entries=>{
-   entries.forEach(entry=>{
-    if(entry.isIntersecting){
-     donutElement.classList.add('is-visible');
-     donutObserver.unobserve(donutElement);
-    }
-   });
-  },{threshold:0.35});
-  donutObserver.observe(donutElement);
- }else{
-  donutElement.classList.add('is-visible');
- }
+ const donutElements=[...document.querySelectorAll('#category-summary .home-donut, #income-category-summary .home-donut')];
+ donutElements.forEach(donutElement=>{
+  donutElement.classList.remove('is-visible');void donutElement.offsetWidth;
+  if('IntersectionObserver' in window){
+   const donutObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){donutElement.classList.add('is-visible');donutObserver.unobserve(donutElement)}})},{threshold:0.35});donutObserver.observe(donutElement);
+  }else{donutElement.classList.add('is-visible')}
+ });
 }
 function replayHomeDonutAnimation(){
  const homePage=$('home-page');
@@ -546,61 +633,16 @@ function replayHomeDonutAnimation(){
 }
 
 function renderHome(){
- renderExportReminder();
- // Ambil bulan beranda yang sedang dipilih pengguna.
- const m=selectedHomeMonth();
- // Hitung pemasukan aktual pada bulan terpilih.
- const inc=incomes.filter(x=>String(x.date).slice(0,7)===m).reduce((sum,item)=>sum+Number(item.amount||0),0);
- // Ambil transaksi pengeluaran aktual pada bulan terpilih.
- const monthExpenses=transactions.filter(item=>String(item.date).slice(0,7)===m);
- // Hitung total pengeluaran dari transaksi aktual.
- const exp=monthExpenses.reduce((sum,item)=>sum+Number(item.amount||0),0);
- // Hitung saldo sebagai total pemasukan dikurangi total pengeluaran.
- const balance=inc-exp;
- // Perbarui label bulan dalam bahasa Indonesia.
- $('month-label').textContent=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
- // Perbarui tiga kartu ringkasan tanpa mengubah struktur maupun fungsi sebelumnya.
- $('home-income').textContent=money(inc);
- $('home-expense').textContent=money(exp);
- $('home-balance').textContent=money(balance);
- $('home-balance').className='value '+(balance>=0?'positive':'negative');
- // Gunakan fungsi pengelompokan yang sama dengan laporan PDF agar kategori historis tetap dihitung.
- const chartItems=aggregateExpenseCategories(monthExpenses);
- // Jika belum ada transaksi, tampilkan pesan kosong dan jangan membuat diagram tanpa data.
- if(!chartItems.length||exp<=0){
-  $('category-summary').innerHTML='<div class="empty">Belum ada pengeluaran pada bulan ini.</div>';
- }else{
-  // Siapkan setiap segmen diagram berdasarkan persentase nominal kategori terhadap total pengeluaran.
-  let currentAngle=0;
-  const segments=chartItems.map((item,index)=>{
-   // Hitung proporsi kategori dengan total pengeluaran sebagai pembagi.
-   const percentage=(Number(item.total)/exp)*100;
-   // Ubah proporsi menjadi sudut pada lingkaran 360 derajat.
-   const nextAngle=currentAngle+(percentage*3.6);
-   // Ambil warna pastel sesuai urutan kategori dan palet pada PDF.
-   const color=pastelCategoryColor(index);
-   // Bentuk satu potongan conic-gradient untuk kategori ini.
-   const segment=`${color} ${currentAngle.toFixed(3)}deg ${nextAngle.toFixed(3)}deg`;
-   // Simpan sudut akhir untuk awal segmen kategori berikutnya.
-   currentAngle=nextAngle;
-   // Kembalikan data segmen agar diagram dan legenda memakai warna yang identik.
-   return {...item,percentage,color,segment};
-  });
-  // Satukan seluruh segmen menjadi diagram donat; garis putih tipis memisahkan tiap kategori.
-  const gradientStops=segments.map(item=>item.segment).join(', ');
-  // Buat diagram di tengah dengan total pengeluaran pada bagian tengah lubang donat.
-  const donut=`<div class="home-donut" role="img" aria-label="Diagram donat pengeluaran berdasarkan kategori" style="background:conic-gradient(${gradientStops});"><div class="home-donut-center"><span>TOTAL</span><strong>${money(exp)}</strong></div></div>`;
-  // Buat legenda satu kolom, diurutkan dari pengeluaran terbesar ke terkecil.
-  const legend=segments.map(item=>`<div class="home-legend-row"><span class="home-legend-name"><i class="home-legend-dot" style="background:${item.color}" aria-hidden="true"></i>${escapeHTML(item.category)}</span><span class="home-legend-amount">${money(item.total)}</span><span class="home-legend-percent">${item.percentage.toFixed(1).replace('.',',')}%</span></div>`).join('');
-  // Tampilkan diagram dan legenda dalam satu wadah responsif agar konsisten dengan laporan PDF.
-  $('category-summary').innerHTML=donut+`<div class="home-legend" aria-label="Rincian pengeluaran per kategori">${legend}</div>`;
-  // Siapkan animasi agar lingkaran terbentuk saat diagram masuk area pandang.
-  observeHomeDonutAnimation();
- }
- // Pertahankan daftar aktivitas bulanan yang sudah ada.
- const rows=monthRows(m).slice(0,8);
- $('home-activity').innerHTML=rows.length?rows.map(row=>`<article class="tx"><div class="tx-top"><div><div class="tx-title">${escapeHTML(row.description)}</div><div class="tx-meta">${escapeHTML(row.date)} · ${row.kind}</div></div><div class="tx-amount ${row.kind==='Pemasukan'?'income':'expense'}">${row.kind==='Pemasukan'?'+':'−'}${money(row.amount)}</div></div></article>`).join(''):'<div class="empty">Belum ada aktivitas pada bulan ini.</div>';
+ renderExportReminder();const m=selectedHomeMonth();const incomeRows=incomes.filter(x=>String(x.date).slice(0,7)===m);const inc=incomeRows.reduce((sum,item)=>sum+Number(item.amount||0),0);const monthExpenses=transactions.filter(item=>String(item.date).slice(0,7)===m);const exp=monthExpenses.reduce((sum,item)=>sum+Number(item.amount||0),0);const opening=openingBalanceForDisplay(m);const balance=opening+inc-exp;
+ $('month-label').textContent=new Date(m+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});$('home-income').textContent=money(inc);$('home-expense').textContent=money(exp);$('home-balance').textContent=money(balance);$('home-balance').className='value '+(balance>=0?'positive':'negative');
+ const openingNote=$('home-balance')?.parentElement?.querySelector('.opening-balance-note');if(openingNote)openingNote.textContent=`Saldo awal ${money(opening)} · Pemasukan ${money(inc)}`;
+ renderFinanceAlert(inc,exp,opening);
+ const incomeChart=aggregateIncomeCategories(incomeRows);renderHomeDonut('income-category-summary',incomeChart,inc,'pemasukan');
+ const expenseChart=aggregateExpenseCategories(monthExpenses);renderHomeDonut('category-summary',expenseChart,exp,'pengeluaran');
+ const rows=monthRows(m).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,8);$('home-activity').innerHTML=rows.length?rows.map(row=>`<article class="tx"><div class="tx-top"><div><div class="tx-title">${escapeHTML(row.description)}</div><div class="tx-meta">${escapeHTML(row.date)} · ${row.kind}</div></div><div class="tx-amount ${row.kind==='Pemasukan'?'income':'expense'}">${row.kind==='Pemasukan'?'+':'−'}${money(row.amount)}</div></div></article>`).join(''):'<div class="empty">Belum ada aktivitas pada bulan ini.</div>';
 }
+function renderHomeDonut(targetId,items,total,label){const target=$(targetId);if(!target)return;if(!items.length||total<=0){target.innerHTML=`<div class="empty">Belum ada ${label} pada bulan ini.</div>`;return}let angle=0;const segments=items.map((item,index)=>{const percentage=Number(item.total)/total*100,next=angle+percentage*3.6,color=pastelCategoryColor(index),segment=`${color} ${angle.toFixed(3)}deg ${next.toFixed(3)}deg`;angle=next;return {...item,percentage,color,segment}});const gradient=segments.map(x=>x.segment).join(', ');const donut=`<div class="home-donut" role="img" aria-label="Diagram donat ${label} berdasarkan kategori" style="background:conic-gradient(${gradient});"><div class="home-donut-center"><span>TOTAL</span><strong>${money(total)}</strong></div></div>`;const legend=segments.map(item=>`<div class="home-legend-row"><span class="home-legend-name"><i class="home-legend-dot" style="background:${item.color}" aria-hidden="true"></i>${escapeHTML(item.category)}</span><span class="home-legend-amount">${money(item.total)}</span><span class="home-legend-percent">${item.percentage.toFixed(1).replace('.',',')}%</span></div>`).join('');target.innerHTML=donut+`<div class="home-legend" aria-label="Rincian ${label} per kategori">${legend}</div>`;observeHomeDonutAnimation();}
+
 function renderIncomes(){
  document.querySelectorAll('[data-pager="income"]').forEach(el=>el.closest('.pagination')?.remove());
  const m=$('income-month').value||currentMonth(),c=$('income-history-category').value;
@@ -635,15 +677,7 @@ function aggregateExpenseCategories(expenseRows){
 }
 function renderReport(){
  // Ambil periode laporan beserta seluruh transaksi pada periode tersebut.
- const m=reportMonth(),rows=monthRows(m),incomeRows=rows.filter(x=>x.kind==='Pemasukan'),expenseRows=rows.filter(x=>x.kind==='Pengeluaran');
- // Hitung total pemasukan, pengeluaran, dan saldo dari data aktual.
- const inc=incomeRows.reduce((s,x)=>s+Number(x.amount),0),exp=expenseRows.reduce((s,x)=>s+Number(x.amount),0),bal=inc-exp;
- // Perbarui tiga kartu ringkasan laporan pada halaman web.
- $('report-income').textContent=money(inc);$('report-expense').textContent=money(exp);$('report-balance').textContent=money(bal);$('report-balance').className='value '+(bal>=0?'positive':'negative');
- // Buat daftar kategori hanya dari transaksi aktual, termasuk kategori historis yang nonaktif.
- const sums=aggregateExpenseCategories(expenseRows);
- // Tampilkan rincian kategori yang sudah diurutkan dari pengeluaran terbesar.
- $('report-category-summary').innerHTML=`<table class="report-category-table"><thead><tr><th>Kategori</th><th>Total pengeluaran</th></tr></thead><tbody>${sums.map(x=>`<tr><td>${escapeHTML(x.category)}</td><td>${money(x.total)}</td></tr>`).join('')}<tr><th>Total pengeluaran</th><th>${money(exp)}</th></tr></tbody></table>`;
+ const m=reportMonth(),rows=monthRows(m);
  // Siapkan halaman tabel transaksi dengan mekanisme pagination yang sudah tersedia.
  const detailPage=paginate(rows,reportPage);reportPage=detailPage.page;
  // Tampilkan seluruh rincian transaksi halaman aktif atau pesan jika bulan tersebut kosong.
@@ -675,6 +709,7 @@ async function saveTransaction(e){
  if(!Number.isSafeInteger(amount)||amount<=0||!date||!description||(!categories.includes(category)&&!isKeepingOldInactiveCategory)){
   toast('Periksa tanggal, kategori, keterangan, dan nominal.',true);return
  }
+ const expenseCategory=expenseCategoryRows.find(x=>String(x.name)===String(category));const sourceId=expenseCategory?.funding_income_category_id;if(sourceId){const source=incomeCategoryRows.find(x=>String(x.id)===String(sourceId));if(!source||!isCategoryActive(source)){toast('Sumber dana khusus kategori ini sedang nonaktif atau tidak tersedia. Aktifkan kembali atau ubah aturan sumber dana.',true);return}const available=availableFundForIncomeCategory(sourceId,editingId,date);if(amount>available){toast(`Dana dari kategori ${source.name} tidak mencukupi. Tersedia ${money(Math.max(0,available))}.`,true);return}}
  const btn=$('save-tx-btn');btn.disabled=true;const wasEdit=!!editingId;
  try{
   const record={user_id:currentUser.id,date,category,description,amount};
@@ -721,7 +756,7 @@ async function saveIncome(e){
   const record={user_id:currentUser.id,date,category_id,description,amount};
   const result=wasEdit?await supabaseClient.from('incomes').update(record).eq('id',editingIncomeId).eq('user_id',currentUser.id).select().single():await supabaseClient.from('incomes').insert(record).select().single();
   if(result.error)throw result.error;
-  closeIncomeModal();await loadAllData();toast(wasEdit?'Pemasukan diperbarui.':'Pemasukan berhasil disimpan.')
+  closeIncomeModal();await loadAllData();toast(wasEdit?'Pemasukan diperbarui.':'Pemasukan berhasil disimpan.');if(!wasEdit){const month=date.slice(0,7);await ensureMonthlyBalance(month);const opening=openingBalanceForDisplay(month),key=`cukupin_deficit_notice_${currentUser.id}_${month}`;if(opening<0&&!localStorage.getItem(key)){const ok=confirm(`Ada kekurangan saldo dari bulan sebelumnya sebesar ${money(Math.abs(opening))}. Kekurangan ini sudah diperhitungkan sebagai saldo awal negatif bulan ini. Tekan OK untuk mengakui pengingat ini. Ini bukan transaksi pengeluaran baru.`);if(ok)localStorage.setItem(key,'1')}}
  }catch(err){console.error(err);toast('Gagal menyimpan pemasukan: '+err.message,true)}
  finally{btn.disabled=false}
 }
@@ -738,7 +773,7 @@ function exportPDF(){
  // Pisahkan transaksi pemasukan dan pengeluaran sesuai penanda jenis transaksi.
  const incomeRows=rows.filter(x=>x.kind==='Pemasukan'),expenseRows=rows.filter(x=>x.kind==='Pengeluaran');
  // Hitung total pemasukan, pengeluaran, dan saldo berdasarkan transaksi aktual.
- const inc=incomeRows.reduce((sum,item)=>sum+Number(item.amount),0),exp=expenseRows.reduce((sum,item)=>sum+Number(item.amount),0),bal=inc-exp;
+ const inc=incomeRows.reduce((sum,item)=>sum+Number(item.amount),0),exp=expenseRows.reduce((sum,item)=>sum+Number(item.amount),0),bal=openingBalanceForMonth(m)+inc-exp;
  // Ambil kategori pengeluaran aktual; kategori nonaktif tetap tampil jika memiliki transaksi historis.
  const categoryTotals=aggregateExpenseCategories(expenseRows);
  // Tetapkan batas halaman A4 dan margin kiri-kanan dokumen.
@@ -801,7 +836,7 @@ function exportPDF(){
  // Tampilkan nomor, kategori, pemasukan, pengeluaran, dan saldo.
  doc.text('No.',left+2,y+1);doc.text('Kategori',left+14,y+1);doc.text('Pemasukan',left+108,y+1,{align:'right'});doc.text('Pengeluaran',right-27,y+1,{align:'right'});doc.text('Saldo',right-2,y+1,{align:'right'});y+=8;
  // Mulai saldo berjalan dari nol sebelum kategori pertama dihitung.
- let runningBalance=0;
+ let runningBalance=openingBalanceForMonth(m);
  // Proses setiap kategori secara berurutan agar saldo pada tiap baris terus diperbarui.
  categoryNames.forEach((category,index)=>{
   // Pastikan baris kategori memiliki ruang yang cukup pada halaman PDF.
@@ -841,107 +876,108 @@ function exportPDF(){
  doc.text(money(bal),right-2,y,{align:'right'});y+=7;line(y);y+=6;
  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(45,76,58);
  doc.text(bal<0?'SALDO MINUS':'SISA SALDO',left+2,y);doc.text(money(bal),right-2,y,{align:'right'});y+=9;
- // Gunakan daftar kategori pengeluaran yang sama untuk diagram dan kesimpulan.
- const chartItems=categoryTotals;
- // Hitung tinggi legenda satu kolom berdasarkan panjang nama setiap kategori.
- const legendLayout=chartItems.map(item=>{const lines=doc.splitTextToSize(String(item.category),108);return {lines,height:Math.max(7,lines.length*3.5+2)};});
- const legendHeight=legendLayout.reduce((sum,item)=>sum+item.height,0);
- // Perkirakan ruang diagram, seluruh legenda, dan analisis sebagai satu blok utuh.
- const chartBlockHeight=chartItems.length?112+legendHeight+35:31;
- // Pindahkan seluruh bagian visual ke halaman baru jika tidak muat sebagai satu blok.
- if(y+chartBlockHeight>270){doc.addPage();pageHeader();y=43;}
- // Beri judul bagian visualisasi pengeluaran.
- heading('VISUALISASI PENGELUARAN BERDASARKAN KATEGORI');
- // Jika belum ada pengeluaran, tampilkan keterangan tanpa menggambar diagram kosong.
- if(exp<=0||chartItems.length===0){
-  // Atur tipografi pesan kosong dengan warna yang tidak dominan.
-  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,110,103);
-  // Beri tahu pengguna bahwa belum ada transaksi pengeluaran pada periode ini.
-  doc.text('Belum ada pengeluaran pada bulan ini untuk ditampilkan dalam diagram.',left+2,y+8);
-  // Sisihkan ruang agar bagian berikutnya tidak menempel pada pesan kosong.
-  y+=20;
- }else{
-  // Posisikan pusat diagram tepat di tengah halaman A4.
-  const centerX=pageW/2;
-  // Letakkan pusat diagram dengan jarak yang nyaman dari judul visualisasi.
-  const centerY=y+27;
-  // Tetapkan radius luar dan radius lubang tengah untuk proporsi donut yang seimbang.
+ // Buat fungsi visualisasi donut yang dapat digunakan untuk pemasukan maupun pengeluaran.
+ const drawCategoryVisualization=(title,items,total,type)=>{
+  // Hitung tinggi setiap baris legenda berdasarkan panjang nama kategori.
+  const legendLayout=items.map(item=>{const lines=doc.splitTextToSize(String(item.category),108);return {lines,height:Math.max(7,lines.length*3.5+2)};});
+  // Jumlahkan tinggi seluruh legenda agar diagram tidak terpotong.
+  const legendHeight=legendLayout.reduce((sum,item)=>sum+item.height,0);
+  // Perkirakan kebutuhan ruang untuk diagram, legenda, dan judul bagian.
+  const chartBlockHeight=items.length?112+legendHeight:31;
+  // Pindahkan visualisasi ke halaman baru jika ruang halaman saat ini tidak cukup.
+  if(y+chartBlockHeight>270){doc.addPage();pageHeader();y=43;}
+  // Tampilkan judul visualisasi kategori sesuai jenis transaksi.
+  heading(title);
+  // Jika belum ada data, tampilkan pesan yang sesuai dengan jenis transaksi.
+  if(total<=0||items.length===0){
+   // Gunakan tipografi sederhana untuk pesan tanpa data.
+   doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,110,103);
+   // Beri keterangan bahwa belum ada transaksi pada kategori tersebut.
+   doc.text('Belum ada '+type.toLowerCase()+' pada bulan ini untuk ditampilkan dalam diagram.',left+2,y+8);
+   // Sisakan ruang sebelum bagian laporan berikutnya.
+   y+=20;
+   return;
+  }
+  // Posisikan pusat diagram donut di tengah halaman A4.
+  const centerX=pageW/2,centerY=y+27;
+  // Tetapkan radius luar dan radius dalam agar diagram tampak seimbang.
   const outerRadius=23,innerRadius=13.5;
-  // Ubah koordinat polar menjadi koordinat relatif untuk membentuk segmen cincin.
+  // Ubah koordinat sudut menjadi titik pada lingkaran.
   const polar=(radius,angle)=>[Math.cos(angle)*radius,Math.sin(angle)*radius];
-  // Buat jalur segmen cincin dengan titik-titik kecil agar tepi diagram terlihat halus.
+  // Bentuk jalur vektor untuk setiap potongan diagram donut.
   const ringPath=(start,end)=>{
-   // Tentukan jumlah titik berdasarkan besar sudut segmen.
+   // Hitung jumlah titik yang dibutuhkan agar lengkungan tampak halus.
    const span=end-start,steps=Math.max(3,Math.ceil(span/(Math.PI/48))),path=[];
-   // Mulai jalur pada tepi luar segmen.
+   // Mulai dari tepi luar potongan diagram.
    let previous=polar(outerRadius,start);path.push(previous);
-   // Gambar busur luar searah jarum jam menggunakan koordinat relatif.
-   for(let step=1;step<=steps;step++){
-    const point=polar(outerRadius,start+span*step/steps);
-    path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;
-   }
-   // Hubungkan busur luar ke tepi dalam pada ujung segmen.
+   // Gambar busur luar secara bertahap.
+   for(let step=1;step<=steps;step++){const point=polar(outerRadius,start+span*step/steps);path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;}
+   // Hubungkan ujung busur luar ke tepi dalam.
    let point=polar(innerRadius,end);path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;
-   // Gambar busur dalam kembali menuju sudut awal.
-   for(let step=1;step<=steps;step++){
-    point=polar(innerRadius,end-span*step/steps);
-    path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;
-   }
-   // Tutup jalur agar segmen dapat diisi warna.
+   // Gambar busur bagian dalam kembali ke titik awal.
+   for(let step=1;step<=steps;step++){point=polar(innerRadius,end-span*step/steps);path.push([point[0]-previous[0],point[1]-previous[1]]);previous=point;}
+   // Tutup jalur agar potongan dapat diberi warna.
    path.push([-previous[0],-previous[1]]);
-   // Kembalikan jalur segmen kepada fungsi gambar jsPDF.
+   // Kembalikan jalur vektor untuk digambar oleh jsPDF.
    return path;
   };
-  // Mulai dari arah pukul 12 agar pembagian diagram mudah dibaca.
+  // Mulai pembagian diagram dari arah pukul 12.
   let startAngle=-Math.PI/2;
-  // Gambar diagram donut datar (2D), tanpa sisi atau efek timbul.
-  // Gambar permukaan atas setiap segmen sesuai proporsi nominal terhadap total pengeluaran.
-  chartItems.forEach((item,index)=>{
-   // Hitung besar sudut segmen dari nominal kategori dibanding total pengeluaran.
-   const sliceAngle=(Number(item.total)/exp)*Math.PI*2;
-   // Ambil warna kategori dari palet; palet berulang bila kategori sangat banyak.
+  // Gambar setiap potongan donut sesuai persentase kategori.
+  items.forEach((item,index)=>{
+   // Hitung besar sudut berdasarkan proporsi nominal kategori.
+   const sliceAngle=(Number(item.total)/total)*Math.PI*2;
+   // Ambil warna konsisten dari palet kategori aplikasi.
    const color=colorForIndex(index);
-   // Atur warna isi dan garis putih tipis sebagai pemisah antarkategori.
+   // Atur warna isi dan garis pemisah putih.
    doc.setFillColor(color[0],color[1],color[2]);doc.setDrawColor(255,255,255);doc.setLineWidth(0.55);
-   // Gambar segmen cincin sebagai vektor agar hasil cetak tetap tajam.
+   // Gambar potongan diagram dalam bentuk vektor yang tajam saat dicetak.
    doc.lines(ringPath(startAngle,startAngle+sliceAngle),centerX,centerY,[1,1],'FD',true);
-   // Geser sudut awal ke ujung segmen untuk kategori berikutnya.
+   // Mulai potongan selanjutnya dari sudut akhir potongan saat ini.
    startAngle+=sliceAngle;
   });
-  // Tutup bagian dalam dengan lingkaran putih agar lubang donut bersih dan proporsional.
+  // Buat lubang putih di tengah diagram donut.
   doc.setFillColor(255,255,255);doc.setDrawColor(255,255,255);doc.circle(centerX,centerY,innerRadius-0.1,'F');
-  // Tampilkan label total di bagian tengah diagram.
+  // Tampilkan label total pada bagian tengah diagram.
   doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(65,82,70);doc.text('TOTAL',centerX,centerY-1.8,{align:'center'});
-  // Tampilkan total pengeluaran dengan format Rupiah di tengah lubang diagram.
-  doc.setFont('helvetica','bold');doc.setFontSize(8.2);doc.text(money(exp),centerX,centerY+3,{align:'center'});
-  // Letakkan legenda satu kolom tepat di bawah diagram agar urutannya mudah diikuti.
+  // Tampilkan total Rupiah di tengah diagram.
+  doc.setFont('helvetica','bold');doc.setFontSize(8.2);doc.text(money(total),centerX,centerY+3,{align:'center'});
+  // Letakkan daftar rincian tepat di bawah diagram.
   const legendStartY=centerY+outerRadius+9;
-  // Tampilkan judul legenda sebelum daftar kategori.
+  // Beri judul untuk rincian kategori.
   doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(45,65,50);doc.text('RINCIAN KATEGORI',left,legendStartY);
-  // Mulai baris pertama; setiap kategori memakai satu baris atau lebih jika namanya panjang.
+  // Tentukan posisi awal baris rincian kategori.
   let legendY=legendStartY+7;
-  chartItems.forEach((item,index)=>{
-   // Ambil tinggi baris yang sudah dihitung agar nama kategori panjang tidak bertumpuk.
+  // Tampilkan nama, persentase, dan nominal setiap kategori.
+  items.forEach((item,index)=>{
+   // Ambil tinggi baris dan posisi saat ini.
    const layout=legendLayout[index],itemY=legendY;
-   // Ambil warna yang sama persis dengan warna segmen diagram.
+   // Gunakan warna yang sama dengan potongan diagram.
    const color=colorForIndex(index);
-   // Hitung persentase kategori terhadap total pengeluaran aktual.
-   const percentage=(Number(item.total)/exp)*100;
-   // Gambar indikator warna pastel di sisi kiri nama kategori.
+   // Hitung persentase kategori dari total jenis transaksi.
+   const percentage=(Number(item.total)/total)*100;
+   // Gambar titik warna di samping nama kategori.
    doc.setFillColor(color[0],color[1],color[2]);doc.circle(left+1.5,itemY-1.1,1.35,'F');
-   // Tampilkan nama kategori lengkap; nama panjang otomatis turun ke baris berikutnya.
+   // Tampilkan nama kategori lengkap.
    doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(55,65,58);doc.text(layout.lines,left+5,itemY);
-   // Tampilkan nominal Rupiah dan persentase pada sisi kanan setiap baris kategori.
+   // Tampilkan nominal Rupiah dan persentase kategori.
    const legendValue=money(item.total)+' · '+percentage.toFixed(1).replace('.',',')+'%';
    doc.setFont('helvetica','bold');doc.setFontSize(7);doc.text(legendValue,right-2,itemY,{align:'right'});
-   // Beri jarak konsisten sebelum kategori selanjutnya.
+   // Geser posisi untuk kategori berikutnya.
    legendY+=layout.height;
   });
-  // Geser posisi isi tepat setelah seluruh legenda selesai ditampilkan.
+  // Pindahkan posisi tulis ke bawah seluruh daftar rincian.
   y=legendY+2;
-  // Buat garis pemisah antara visualisasi dan analisis otomatis.
+  // Buat garis pemisah dari bagian laporan berikutnya.
   line(y);y+=7;
- }
+ };
+ // Gunakan daftar kategori pemasukan yang telah disiapkan untuk visualisasi pertama.
+ // Tampilkan visualisasi pemasukan terlebih dahulu sesuai urutan yang diminta.
+ drawCategoryVisualization('VISUALISASI PEMASUKAN BERDASARKAN KATEGORI',incomeCategoryTotals,inc,'Pemasukan');
+ // Gunakan rincian kategori pengeluaran yang telah dihitung sebelumnya.
+ const chartItems=categoryTotals;
+ // Tampilkan visualisasi pengeluaran setelah visualisasi pemasukan.
+ drawCategoryVisualization('VISUALISASI PENGELUARAN BERDASARKAN KATEGORI',chartItems,exp,'Pengeluaran');
  // Siapkan dua paragraf analisis yang dihitung dari kategori pengeluaran aktual.
  let analysisParagraphs=['Belum ada data pengeluaran yang dapat dianalisis pada periode ini.'];
  // Buat kesimpulan jika setidaknya satu kategori memiliki pengeluaran positif.
@@ -1034,7 +1070,7 @@ async function signup(){const email=$('auth-email').value.trim(),password=$('aut
 async function forgotPassword(){const email=$('auth-email').value.trim();if(!email){status('Masukkan email akun terlebih dahulu.',true);$('auth-email').focus();return}status('Mengirim tautan pemulihan...');const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error){status(error.message,true);return}status('Jika email terdaftar, tautan pemulihan akan dikirim. Periksa Inbox dan Spam.')}
 async function updatePassword(){const password=$('new-password').value,confirmPassword=$('confirm-password').value;if(password.length<8){status('Password baru minimal 8 karakter.',true);return}if(password!==confirmPassword){status('Konfirmasi password belum sama.',true);return}status('Menyimpan password baru...');const {error}=await supabaseClient.auth.updateUser({password});if(error){status(error.message,true);return}await supabaseClient.auth.signOut();recoveryMode=false;$('new-password').value='';$('confirm-password').value='';showLogin();status('Password berhasil diperbarui. Silahkan login kembali.')}
 async function logout(){const {error}=await supabaseClient.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;transactions=[];incomes=[];showLogin();status('Anda sudah keluar.')}
-function init(){if(!supabaseClient){status('SDK Supabase tidak termuat. Periksa koneksi internet.',true);return}populateReportSelectors();setMonthInputs();$('login-btn').addEventListener('click',login);$('signup-btn').addEventListener('click',signup);$('forgot-btn').addEventListener('click',forgotPassword);$('update-password-btn').addEventListener('click',updatePassword);$('cancel-recovery-btn').addEventListener('click',async()=>{await supabaseClient.auth.signOut();recoveryMode=false;showLogin();status('Pemulihan dibatalkan. Silahkan login.')});$('logout-btn').addEventListener('click',logout);$('reminder-report-btn').addEventListener('click',()=>switchPage('report-page'));$('reminder-later-btn').addEventListener('click',()=>{const key=`cukupin_pdf_reminder_dismissed_${currentUser?.id||'guest'}_${currentMonthKey()}`;sessionStorage.setItem(key,'1');renderExportReminder()});document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));$('home-month').addEventListener('change',renderHome);$('income-month').addEventListener('change',()=>{incomePage=1;renderIncomes()});$('income-history-category').addEventListener('change',()=>{incomePage=1;renderIncomes()});$('history-month').addEventListener('change',()=>{expensePage=1;renderExpenses()});$('history-category').addEventListener('change',()=>{expensePage=1;renderExpenses()});$('add-income-btn').addEventListener('click',()=>openIncomeModal());$('open-income-category-from-form').addEventListener('click',()=>{closeIncomeModal();openIncomeCategoryModal()});$('close-income-modal').addEventListener('click',closeIncomeModal);$('cancel-income-modal').addEventListener('click',closeIncomeModal);$('income-form').addEventListener('submit',saveIncome);$('category-edit-form').addEventListener('submit',saveEditedCategory);$('close-category-edit').addEventListener('click',()=>{$('category-edit-modal').classList.remove('open');editingCategoryInfo=null});$('category-edit-modal').addEventListener('click',e=>{if(e.target===$('category-edit-modal')){$('category-edit-modal').classList.remove('open');editingCategoryInfo=null}});$('manage-income-categories-btn').addEventListener('click',openIncomeCategoryModal);$('close-income-category-modal').addEventListener('click',closeIncomeCategoryModal);$('income-category-form').addEventListener('submit',saveIncomeCategory);$('income-category-modal').addEventListener('click',e=>{if(e.target===$('income-category-modal'))closeIncomeCategoryModal()});$('managed-category-list').addEventListener('click',e=>{const b=e.target.closest('[data-expense-cat-edit]');if(b)editCategory('categories',b.dataset.expenseCatEdit,expenseCategoryRows,'Kategori pengeluaran')});$('managed-income-category-list').addEventListener('click',e=>{const b=e.target.closest('[data-income-cat-edit]');if(b)editCategory('income_categories',b.dataset.incomeCatEdit,incomeCategoryRows,'Kategori pemasukan')});$('income-modal').addEventListener('click',e=>{if(e.target===$('income-modal'))closeIncomeModal()});$('income-list').addEventListener('click',e=>{const edit=e.target.closest('[data-income-edit]'),del=e.target.closest('[data-income-delete]');if(edit){const item=incomes.find(x=>String(x.id)===edit.dataset.incomeEdit);if(item)openIncomeModal(item)}if(del)deleteIncome(del.dataset.incomeDelete)});$('add-btn').addEventListener('click',()=>openExpenseModal());$('manage-categories-btn').addEventListener('click',openCategoryModal);$('close-category-modal').addEventListener('click',closeCategoryModal);$('category-form').addEventListener('submit',saveCategory);$('category-modal').addEventListener('click',e=>{if(e.target===$('category-modal'))closeCategoryModal()});$('close-modal').addEventListener('click',closeExpenseModal);$('cancel-modal').addEventListener('click',closeExpenseModal);$('transaction-form').addEventListener('submit',saveTransaction);$('transaction-modal').addEventListener('click',e=>{if(e.target===$('transaction-modal'))closeExpenseModal()});$('transaction-list').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit){const item=transactions.find(x=>String(x.id)===edit.dataset.edit);if(item)openExpenseModal(item)}if(del)deleteTransaction(del.dataset.delete)});$('report-month').addEventListener('change',()=>{reportPage=1;renderReport()});$('report-year').addEventListener('change',()=>{reportPage=1;renderReport()});$('export-pdf-btn').addEventListener('click',exportPDF);document.addEventListener('click',handlePaginationClick);$('home-page').addEventListener('click',()=>{replayHomeDonutAnimation()});$('auth-password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('confirm-password').addEventListener('keydown',e=>{if(e.key==='Enter')updatePassword()});supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;currentUser=null;showLogin();status('Tautan pemulihan terverifikasi. Buat password baru.')}else if(event==='SIGNED_OUT'){currentUser=null;transactions=[];incomes=[];if(!recoveryMode)showLogin()}else if(event==='TOKEN_REFRESHED'&&session?.user){currentUser=session.user}});supabaseClient.auth.getSession().then(({data,error})=>{if(error){status(error.message,true);return}if(data.session?.user){if(!recoveryMode)enterApp(data.session.user)}else{showLogin();if(!recoveryMode)status('Silahkan masuk dengan akun Cukupin.')}})}
+function init(){if(!supabaseClient){status('SDK Supabase tidak termuat. Periksa koneksi internet.',true);return}populateReportSelectors();setMonthInputs();$('login-btn').addEventListener('click',login);$('signup-btn').addEventListener('click',signup);$('forgot-btn').addEventListener('click',forgotPassword);$('update-password-btn').addEventListener('click',updatePassword);$('cancel-recovery-btn').addEventListener('click',async()=>{await supabaseClient.auth.signOut();recoveryMode=false;showLogin();status('Pemulihan dibatalkan. Silahkan login.')});$('logout-btn').addEventListener('click',logout);$('reminder-report-btn').addEventListener('click',()=>switchPage('report-page'));$('reminder-later-btn').addEventListener('click',()=>{const key=`cukupin_pdf_reminder_dismissed_${currentUser?.id||'guest'}_${currentMonthKey()}`;sessionStorage.setItem(key,'1');renderExportReminder()});document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));$('home-month').addEventListener('change',async()=>{try{await ensureMonthlyBalance(selectedHomeMonth());renderHome()}catch(err){toast('Gagal memuat saldo awal: '+err.message,true)}});$('income-month').addEventListener('change',()=>{incomePage=1;renderIncomes()});$('income-history-category').addEventListener('change',()=>{incomePage=1;renderIncomes()});$('history-month').addEventListener('change',()=>{expensePage=1;renderExpenses()});$('history-category').addEventListener('change',()=>{expensePage=1;renderExpenses()});$('add-income-btn').addEventListener('click',()=>openIncomeModal());$('open-income-category-from-form').addEventListener('click',()=>{closeIncomeModal();openIncomeCategoryModal()});$('close-income-modal').addEventListener('click',closeIncomeModal);$('cancel-income-modal').addEventListener('click',closeIncomeModal);$('income-form').addEventListener('submit',saveIncome);$('category-edit-form').addEventListener('submit',saveEditedCategory);$('close-category-edit').addEventListener('click',()=>{$('category-edit-modal').classList.remove('open');editingCategoryInfo=null});$('category-edit-modal').addEventListener('click',e=>{if(e.target===$('category-edit-modal')){$('category-edit-modal').classList.remove('open');editingCategoryInfo=null}});$('manage-income-categories-btn').addEventListener('click',openIncomeCategoryModal);$('close-income-category-modal').addEventListener('click',closeIncomeCategoryModal);$('income-category-form').addEventListener('submit',saveIncomeCategory);$('income-category-modal').addEventListener('click',e=>{if(e.target===$('income-category-modal'))closeIncomeCategoryModal()});$('managed-category-list').addEventListener('click',e=>{const b=e.target.closest('[data-expense-cat-edit]');if(b)editCategory('categories',b.dataset.expenseCatEdit,expenseCategoryRows,'Kategori pengeluaran')});$('managed-income-category-list').addEventListener('click',e=>{const b=e.target.closest('[data-income-cat-edit]');if(b)editCategory('income_categories',b.dataset.incomeCatEdit,incomeCategoryRows,'Kategori pemasukan')});$('income-modal').addEventListener('click',e=>{if(e.target===$('income-modal'))closeIncomeModal()});$('income-list').addEventListener('click',e=>{const edit=e.target.closest('[data-income-edit]'),del=e.target.closest('[data-income-delete]');if(edit){const item=incomes.find(x=>String(x.id)===edit.dataset.incomeEdit);if(item)openIncomeModal(item)}if(del)deleteIncome(del.dataset.incomeDelete)});$('add-btn').addEventListener('click',()=>openExpenseModal());$('manage-categories-btn').addEventListener('click',openCategoryModal);$('close-category-modal').addEventListener('click',closeCategoryModal);$('category-form').addEventListener('submit',saveCategory);$('category-modal').addEventListener('click',e=>{if(e.target===$('category-modal'))closeCategoryModal()});$('close-modal').addEventListener('click',closeExpenseModal);$('cancel-modal').addEventListener('click',closeExpenseModal);$('transaction-form').addEventListener('submit',saveTransaction);$('transaction-modal').addEventListener('click',e=>{if(e.target===$('transaction-modal'))closeExpenseModal()});$('transaction-list').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit){const item=transactions.find(x=>String(x.id)===edit.dataset.edit);if(item)openExpenseModal(item)}if(del)deleteTransaction(del.dataset.delete)});$('report-month').addEventListener('change',()=>{reportPage=1;renderReport()});$('report-year').addEventListener('change',()=>{reportPage=1;renderReport()});$('export-pdf-btn').addEventListener('click',exportPDF);document.addEventListener('click',handlePaginationClick);$('home-page').addEventListener('click',()=>{replayHomeDonutAnimation()});$('auth-password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('confirm-password').addEventListener('keydown',e=>{if(e.key==='Enter')updatePassword()});supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;currentUser=null;showLogin();status('Tautan pemulihan terverifikasi. Buat password baru.')}else if(event==='SIGNED_OUT'){currentUser=null;transactions=[];incomes=[];monthlyBalanceRows=[];if(!recoveryMode)showLogin()}else if(event==='TOKEN_REFRESHED'&&session?.user){currentUser=session.user}});supabaseClient.auth.getSession().then(({data,error})=>{if(error){status(error.message,true);return}if(data.session?.user){if(!recoveryMode)enterApp(data.session.user)}else{showLogin();if(!recoveryMode)status('Silahkan masuk dengan akun Cukupin.')}})}
 init();
 })();
 </script>
